@@ -118,6 +118,27 @@ body:not(.has-3d) .buoys,.narrow .buoys{display:flex;flex-wrap:wrap;gap:.6rem;ma
 .cert .date{margin-top:auto;font-size:.9rem;color:var(--mist)}
 .cert-note{color:var(--mist);font-size:.95rem;margin:1rem 0 0}
 @media (prefers-reduced-motion:reduce){.cert{transform:none;transition:none}}
+/* Certificate badge: a small glass disc, built from stacked layers so it has a real edge, turning slowly. */
+.badge{display:block;position:absolute;z-index:2;top:1.1rem;right:1.1rem;width:2.6rem;height:2.6rem;perspective:320px;pointer-events:none}
+.badge .coin{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:coin 9s linear infinite;animation-delay:var(--d,0s)}
+.cert:hover .badge .coin{animation-duration:2.6s}
+.badge i{display:block;position:absolute;inset:0;border-radius:50%;background:rgba(200,16,46,.55);transform:translateZ(var(--z))}
+.badge .face{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),rgba(255,255,255,.08) 45%),linear-gradient(140deg,#e0344f,#8e0c22);
+  border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 0 8px rgba(255,255,255,.25)}
+.badge .face.front{transform:translateZ(3px)}.badge .face.back{transform:rotateY(180deg) translateZ(3px)}
+.badge svg{width:52%;height:52%}
+@keyframes coin{from{transform:rotateY(0) rotateX(12deg)}to{transform:rotateY(360deg) rotateX(12deg)}}
+.cert strong{padding-right:3rem}
+/* Timeline: a thin track with a dot per entry that lights up as you scroll past it. */
+.timeline{position:relative}
+.timeline::before{content:"";position:absolute;left:.3rem;top:1.6rem;bottom:1.6rem;width:2px;background:rgba(185,204,214,.18)}
+.timeline::after{content:"";position:absolute;left:.3rem;top:1.6rem;width:2px;height:var(--fill,0px);max-height:calc(100% - 3.2rem);background:linear-gradient(var(--signal),#ff5a70);box-shadow:0 0 8px rgba(200,16,46,.6);transition:height .25s ease-out}
+.timeline li{position:relative;padding-left:1.6rem}
+.timeline li::before{content:"";position:absolute;left:0;top:1.45rem;width:.7rem;height:.7rem;border-radius:50%;background:#2a4352;border:1px solid rgba(185,204,214,.35);transition:background .4s,box-shadow .4s,transform .4s;z-index:1}
+.timeline li.lit::before{background:var(--signal);border-color:#ff8090;box-shadow:0 0 0 4px rgba(200,16,46,.18),0 0 14px rgba(255,60,80,.8);transform:scale(1.15)}
+@media (prefers-reduced-motion:reduce){.badge .coin{animation:none;transform:rotateY(-25deg) rotateX(12deg)}.timeline::after,.timeline li::before{transition:none}}
+
 footer .glass{border-radius:28px;padding:2.25rem 2rem;margin-bottom:3rem}
 footer p{max-width:var(--measure);color:#D6E2E8}
 </style>
@@ -313,11 +334,11 @@ footer p{max-width:var(--measure);color:#D6E2E8}
   <div class="wrap">
     <h2 class="section-title" id="cert-title">Certificates</h2>
     <ul class="cert-grid">
-      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">IBM SkillsBuild</span><strong>Build an AI Agent</strong><span class="date">October 2026</span></a></li>
-      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">Anthropic, Claude Academy</span><strong>AI Fluency: Framework and foundations</strong><span class="date">October 2026</span></a></li>
-      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">Anthropic, Claude Academy</span><strong>Building effective human-agent teams</strong><span class="date">October 2026</span></a></li>
-      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">Anthropic, Claude Academy</span><strong>Claude Code 101</strong><span class="date">November 2026</span></a></li>
-      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">Anthropic, Claude Academy</span><strong>AI capabilities and limitations</strong><span class="date">November 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="badge" aria-hidden="true"><span class="coin" style="--d:-1.7s"><i style="--z:-2.5px"></i><i style="--z:-1.5px"></i><i style="--z:-0.5px"></i><i style="--z:0.5px"></i><i style="--z:1.5px"></i><i style="--z:2.5px"></i><span class="face front"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="face back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span><span class="issuer">IBM SkillsBuild</span><strong>Build an AI Agent</strong><span class="date">October 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="badge" aria-hidden="true"><span class="coin" style="--d:-3.4s"><i style="--z:-2.5px"></i><i style="--z:-1.5px"></i><i style="--z:-0.5px"></i><i style="--z:0.5px"></i><i style="--z:1.5px"></i><i style="--z:2.5px"></i><span class="face front"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="face back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span><span class="issuer">Anthropic, Claude Academy</span><strong>AI Fluency: Framework and foundations</strong><span class="date">October 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="badge" aria-hidden="true"><span class="coin" style="--d:-5.1s"><i style="--z:-2.5px"></i><i style="--z:-1.5px"></i><i style="--z:-0.5px"></i><i style="--z:0.5px"></i><i style="--z:1.5px"></i><i style="--z:2.5px"></i><span class="face front"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="face back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span><span class="issuer">Anthropic, Claude Academy</span><strong>Building effective human-agent teams</strong><span class="date">October 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="badge" aria-hidden="true"><span class="coin" style="--d:-6.8s"><i style="--z:-2.5px"></i><i style="--z:-1.5px"></i><i style="--z:-0.5px"></i><i style="--z:0.5px"></i><i style="--z:1.5px"></i><i style="--z:2.5px"></i><span class="face front"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="face back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span><span class="issuer">Anthropic, Claude Academy</span><strong>Claude Code 101</strong><span class="date">November 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="badge" aria-hidden="true"><span class="coin" style="--d:-8.5s"><i style="--z:-2.5px"></i><i style="--z:-1.5px"></i><i style="--z:-0.5px"></i><i style="--z:0.5px"></i><i style="--z:1.5px"></i><i style="--z:2.5px"></i><span class="face front"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="face back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span><span class="issuer">Anthropic, Claude Academy</span><strong>AI capabilities and limitations</strong><span class="date">November 2026</span></a></li>
     </ul>
     <p class="cert-note">Open a certificate to see it with its credential on LinkedIn.</p>
   </div>
@@ -340,8 +361,8 @@ footer p{max-width:var(--measure);color:#D6E2E8}
 </div>
 
 <script type="module">
-import { initSea } from './assets/js/sea.js?v=6';
-import { initModels } from './assets/js/models.js?v=6';
+import { initSea } from './assets/js/sea.js?v=7';
+import { initModels } from './assets/js/models.js?v=7';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Name: each letter thickens or thins as the pointer passes over it.
@@ -367,6 +388,19 @@ if (!reduce) document.querySelectorAll('.cert').forEach(c => {
   });
   c.addEventListener('pointerleave', () => { ['--rx','--ry'].forEach(p => c.style.setProperty(p, '0deg')); c.style.setProperty('--sheen', 0); });
 });
+
+// Timeline: dots light up and the track fills as each entry passes the middle of the screen.
+const tl = document.querySelector('.timeline');
+if (tl) {
+  const items = [...tl.children];
+  const update = () => {
+    const mid = innerHeight * 0.6, top = tl.getBoundingClientRect().top;
+    let fill = 0;
+    items.forEach(li => { const r = li.getBoundingClientRect(), dot = r.top + 22; const on = dot < mid; li.classList.toggle('lit', on); if (on) fill = dot - top - 26; });
+    tl.style.setProperty('--fill', Math.max(0, fill) + 'px');
+  };
+  addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
+}
 
 const links = [...document.querySelectorAll('#buoys a')];
 // Buoy positions on the chart (0..1 across and down).

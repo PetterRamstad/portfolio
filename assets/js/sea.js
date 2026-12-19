@@ -56,6 +56,10 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     uRipple: { value: new THREE.Vector4(0, 0, -99, 0) },
     uBeam: { value: new THREE.Vector3(W * 0.42, 0, -D * 0.1) },
     uFog: { value: new THREE.Vector3() },
+    // Pointer wake: the last few points the pointer crossed (x, z, time).
+    uTrail: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 0, -99)) },
+    // Soft sonar pulse sent out when you move on to a new section (x, z, time).
+    uPulse: { value: new THREE.Vector3(0, 0, -99) },
   };
   const terrain = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     uniforms,
@@ -65,7 +69,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
         vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `
       varying float vH; varying vec3 vN; varying vec3 vW; varying float vDepth;
-      uniform float uTime; uniform float uDepth; uniform vec3 uMouse; uniform vec4 uRipple; uniform vec3 uBeam; uniform vec3 uFog;
+      uniform float uTime; uniform float uDepth; uniform vec3 uMouse; uniform vec4 uRipple; uniform vec3 uBeam; uniform vec3 uFog; uniform vec3 uTrail[8]; uniform vec3 uPulse;
       float band(float x, float k){ float b = x * k; float f = abs(fract(b) - 0.5); float w = fwidth(b); return smoothstep(0.5 - w * 1.4, 0.5, f); }
       void main(){
         vec3 shallow = mix(vec3(0.040,0.095,0.130), vec3(0.020,0.040,0.080), uDepth);
@@ -74,15 +78,30 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
         vec3 majorC  = mix(vec3(0.45,0.60,0.70), vec3(0.38,0.46,0.66), uDepth);
         float light = 0.55 + 0.45 * max(dot(normalize(vN), normalize(vec3(0.3,1.0,0.4))), 0.0);
         vec3 col = mix(deep, shallow, clamp(vH * 0.6, 0.0, 1.0)) * light;
-        float line = band(vH, 9.0), major = band(vH, 2.25);
+        // Contours sway a little, as if seen through moving water.
+        float sway = 0.022 * sin(vW.x * 0.9 + uTime * 0.6) * cos(vW.z * 0.7 - uTime * 0.45)
+                   + 0.012 * sin(vW.z * 1.7 + uTime * 0.9);
+        float line = band(vH + sway, 9.0), major = band(vH + sway * 0.6, 2.25);
+        float wake = 0.0;
+        for (int i = 0; i < 8; i++) {
+          float a = uTime - uTrail[i].z;
+          if (a > 0.0 && a < 2.2) wake = max(wake, (1.0 - smoothstep(0.0, 0.35 + a * 0.45, distance(vW.xz, uTrail[i].xy))) * (1.0 - a / 2.2));
+        }
         float near = 1.0 - smoothstep(0.0, 2.4, distance(vW.xz, uMouse.xz));
-        col = mix(col, lineC * (1.0 + near * 1.6), line * 0.7);
+        col = mix(col, lineC * (1.0 + near * 1.6 + wake * 1.4), line * 0.7);
+        col += vec3(0.55,0.75,0.85) * wake * 0.05;
         col = mix(col, majorC * (1.0 + near * 0.8), major * 0.8);
         float age = uTime - uRipple.z;
         if (age > 0.0 && age < 3.0) {
           float r = age * 3.2; float d = distance(vW.xz, uRipple.xy);
           float ring = (1.0 - smoothstep(0.0, 0.12, abs(d - r))) * (1.0 - age / 3.0);
           col += vec3(0.78,0.06,0.18) * ring * 0.9;
+        }
+        float pa = uTime - uPulse.z;
+        if (pa > 0.0 && pa < 4.5) {
+          float pr = pa * 4.0; float pd = distance(vW.xz, uPulse.xy);
+          float pring = (1.0 - smoothstep(0.0, 0.35, abs(pd - pr))) * (1.0 - pa / 4.5);
+          col += vec3(0.60,0.80,0.90) * pring * (0.10 + line * 0.25);
         }
         vec2 toP = vW.xz - uBeam.xz; float ang = atan(toP.y, toP.x);
         float sweep = uTime * 0.35; float da = abs(mod(ang - sweep + 3.14159, 6.28318) - 3.14159);
@@ -102,27 +121,50 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   const pmat = new THREE.PointsMaterial({ color: 0xb9d4e0, size: 0.035, transparent: true, opacity: 0, depthWrite: false });
   scene.add(new THREE.Points(pgeo, pmat));
 
-  // ---- buoys ----
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.05, thickness: 0.25, ior: 1.3, clearcoat: 1, transparent: true });
-  const poleMat = new THREE.LineBasicMaterial({ color: 0xe8eef0, transparent: true, opacity: 0.45 });
+  // ---- buoys: small red lateral marks with a can topmark and a slow flashing light ----
+  const redPaint = new THREE.MeshPhysicalMaterial({ color: 0xb3122c, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 });
+  const whitePaint = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.6 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2a3640, roughness: 0.5, metalness: 0.6 });
+  const poleMat = new THREE.LineBasicMaterial({ color: 0xe8eef0, transparent: true, opacity: 0.35 });
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,120,120,1)'); g.addColorStop(0.3, 'rgba(255,40,60,.45)'); g.addColorStop(1, 'rgba(255,0,40,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+  })();
+  // Shared shapes: a flared float, a tapered red body with one white band, a mast, a can topmark.
+  const floatGeo = new THREE.CylinderGeometry(0.13, 0.15, 0.05, 32);
+  const bodyGeo = new THREE.CylinderGeometry(0.085, 0.125, 0.28, 32);
+  const bandGeo = new THREE.CylinderGeometry(0.098, 0.106, 0.04, 32);
+  const mastGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8);
+  const topGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.07, 20);
+  const lampGeo = new THREE.SphereGeometry(0.03, 16, 12);
   const buoyObjs = buoys.map(b => {
     const g = new THREE.Group();
     const ground = heightAt(noise, b.u, b.v) * 1.1;
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), new THREE.MeshStandardMaterial({ color: 0xc8102e, emissive: 0xc8102e, emissiveIntensity: 0.35 }));
-    const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.2, 48, 32), glass); sphere.add(core);
-    const baseY = ground + 0.75; sphere.position.y = baseY;
+    const sphere = new THREE.Group();          // the floating mark (name kept from the glass ball)
+    const fl = new THREE.Mesh(floatGeo, redPaint); fl.position.y = 0.03;
+    const body = new THREE.Mesh(bodyGeo, redPaint); body.position.y = 0.19;
+    const band = new THREE.Mesh(bandGeo, whitePaint); band.position.y = 0.2;
+    const mast = new THREE.Mesh(mastGeo, metal); mast.position.y = 0.4;
+    const top = new THREE.Mesh(topGeo, redPaint); top.position.y = 0.5;
+    const core = new THREE.Mesh(lampGeo, new THREE.MeshStandardMaterial({ color: 0xff3048, emissive: 0xff2040, emissiveIntensity: 0.3 }));
+    core.position.y = 0.57;
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    glow.scale.setScalar(0.42); glow.position.y = 0.57;
+    sphere.add(fl, body, band, mast, top, core, glow);
+    const baseY = ground + 0.5; sphere.position.y = baseY;
     const halo = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.34, 48), new THREE.MeshBasicMaterial({ color: 0xc8102e, transparent: true, opacity: 0, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.y = ground + 0.02;
     const pole = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, ground, 0), new THREE.Vector3(0, baseY, 0)]), poleMat);
-    // An invisible, still column around the buoy is what the pointer hits, so the ball can
+    // An invisible, still column around the buoy is what the pointer hits, so the mark can
     // rise on hover without slipping out from under the cursor.
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1, 12), hitMat);
-    hit.scale.y = baseY + 0.9 - ground; hit.position.y = (ground + baseY + 0.9) / 2;
+    hit.scale.y = baseY + 1.1 - ground; hit.position.y = (ground + baseY + 1.1) / 2;
     g.add(pole, sphere, halo, hit);
     g.position.set((b.u - 0.5) * W, 0, (b.v - 0.5) * D);
     scene.add(g);
-    return { ...b, group: g, pole, hit, sphere, core, halo, baseY, home: g.position.clone(), lift: 0, target: 0, focus: 0, show: 1, phase: Math.random() * 6 };
+    return { ...b, group: g, pole, hit, sphere, core, glow, halo, baseY, home: g.position.clone(), lift: 0, target: 0, focus: 0, show: 1, phase: Math.random() * 6 };
   });
 
   // ---- camera stops: hero overview, one per project, and a high view for the rest ----
@@ -137,11 +179,11 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   sections.forEach(s => io.observe(s));
 
   const camTarget = stops.hero.target.clone(), camOffset = stops.hero.offset.clone();
-  let depth = 0;
+  let depth = 0, lastStop = null;
 
   // ---- pointer: drag to turn the chart, hover to light lines and lift buoys, click for sonar ----
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  let yaw = 0, pitch = 0, dragging = null, hovered = null, clickAt = null;
+  let yaw = 0, pitch = 0, dragging = null, hovered = null, clickAt = null, trailI = 0;
   const setNdc = e => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
   const pickBuoy = () => { const h = ray.intersectObjects(buoyObjs.filter(b => b.sphere.visible && b.show > 0.5).map(b => b.hit), false)[0]; return h ? buoyObjs.find(b => b.hit === h.object) : null; };
   const hoverOn = b => { if (b === hovered) return; if (hovered) { hovered.target = 0; hovered.label.classList.remove('is-hot'); } hovered = b; if (b) { b.target = 1; b.label.classList.add('is-hot'); } };
@@ -149,7 +191,12 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     if (e.target !== canvas && !dragging) { uniforms.uMouse.value.set(999, 0, 999); return; }
     setNdc(e);
     const hit = ray.intersectObject(terrain, false)[0];
-    if (hit) uniforms.uMouse.value.copy(hit.point);
+    if (hit) {
+      uniforms.uMouse.value.copy(hit.point);
+      // Leave a faint wake: drop a new point each time the pointer has moved a little.
+      const tr = uniforms.uTrail.value, last = tr[trailI];
+      if (!reduceMotion && Math.hypot(hit.point.x - last.x, hit.point.z - last.y) > 0.35) { trailI = (trailI + 1) % tr.length; tr[trailI].set(hit.point.x, hit.point.z, uniforms.uTime.value); }
+    }
     if (dragging) { yaw = Math.max(-0.7, Math.min(0.7, dragging.yaw + (e.clientX - dragging.x) * 0.004)); pitch = Math.max(-0.25, Math.min(0.35, dragging.pitch + (e.clientY - dragging.y) * 0.002)); return; }
     const b = pickBuoy(); hoverOn(b); canvas.style.cursor = b ? 'pointer' : 'grab';
   });
@@ -191,6 +238,11 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     const t = (performance.now() - t0) / 1000;
     uniforms.uTime.value = reduceMotion ? 0.0001 * t : t;
     const stop = stops[current] || stops.hero;
+    if (current !== lastStop) {
+      // A soft sonar pulse rolls out from where the camera is heading.
+      if (lastStop && !reduceMotion) uniforms.uPulse.value.set(stop.target.x, stop.target.z, uniforms.uTime.value);
+      lastStop = current;
+    }
     const k = reduceMotion ? 1 : 0.035;
     camTarget.lerp(stop.target, k); camOffset.lerp(stop.offset, k);
     depth += (stop.depth - depth) * k; uniforms.uDepth.value = depth;
@@ -218,7 +270,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
       probe.position.copy(camera.position); probe.quaternion.copy(camera.quaternion);
       probe.aspect = camera.aspect; probe.fov = camera.fov; probe.updateProjectionMatrix(); probe.updateMatrixWorld(true);
       buoyObjs.forEach(b => {
-        pv.set(b.group.position.x, b.baseY, b.group.position.z).project(probe);
+        pv.set(b.group.position.x, b.baseY + 0.32, b.group.position.z).project(probe);
         const sx = (pv.x * 0.5 + 0.5) * r.width, sy = (-pv.y * 0.5 + 0.5) * r.height;
         x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
       });
@@ -239,19 +291,26 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
       const focused = stop.buoy === b;
       b.focus += ((focused ? 1 : 0) - b.focus) * 0.08;
       b.lift += (Math.max(b.target, b.focus) - b.lift) * 0.12;
-      const bob = reduceMotion ? 0 : Math.sin(t * 1.3 + b.phase) * 0.05;
-      b.sphere.position.y = b.baseY + bob + b.lift * 0.45;
+      const bob = reduceMotion ? 0 : Math.sin(t * 1.3 + b.phase) * 0.04;
+      b.sphere.position.y = b.baseY + bob + b.lift * 0.3;
+      // Rock gently in the swell.
+      b.sphere.rotation.z = reduceMotion ? 0 : Math.sin(t * 1.1 + b.phase) * 0.07;
+      b.sphere.rotation.x = reduceMotion ? 0 : Math.cos(t * 0.9 + b.phase * 1.7) * 0.05;
+      // Light flashes once every four seconds, each mark at its own moment; brighter on hover.
+      const fl = reduceMotion ? 0 : Math.max(0, 1 - ((t + b.phase) % 4) / 0.45);
+      const lamp = Math.max(fl, b.lift * 0.8);
       b.show += ((inHero || focused ? 1 : 0) - b.show) * 0.08;
-      b.sphere.scale.setScalar((1 + b.lift * 0.35) * b.show + 0.0001);
+      b.sphere.scale.setScalar((1 + b.lift * 0.25) * b.show + 0.0001);
       b.group.children[0].visible = b.show > 0.05;
-      b.core.material.emissiveIntensity = 0.35 + b.lift * 1.2;
+      b.core.material.emissiveIntensity = 0.3 + lamp * 2.2;
+      b.glow.material.opacity = lamp * 0.9 * b.show;
       b.halo.material.opacity = b.focus * (0.5 + 0.4 * Math.sin(t * 3));
       b.halo.scale.setScalar(1 + b.focus * (0.5 + 0.5 * ((t * 0.8) % 1)));
       b.sphere.visible = true;
       if (narrow) { b.label.style.opacity = ''; b.label.style.transform = ''; return; }
       if (!inHero) { b.label.style.opacity = 0; return; }
       // Labels sit next to their buoy but never on the menu bar or the intro panel.
-      b.sphere.getWorldPosition(v); v.project(camera);
+      b.core.getWorldPosition(v); v.y -= 0.25; v.project(camera);
       const x = (v.x * 0.5 + 0.5) * r.width, y = (-v.y * 0.5 + 0.5) * r.height;
       const covered = blocks.some(q => x > q.left - 14 && x < q.right + 14 && y > q.top - 14 && y < q.bottom + 14);
       b.sphere.visible = !covered;
