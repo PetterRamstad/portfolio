@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%230F2A3A%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%238D91E2%22/%3E%3C/svg%3E">
 <link rel="modulepreload" href="assets/vendor/three-bundle.min.js">
 <style>
-@font-face{font-family:"Big Shoulders";font-style:normal;font-display:swap;font-weight:100 900;src:url(assets/fonts/big-shoulders-display-latin-wght-normal.woff2) format("woff2-variations"),url(assets/fonts/big-shoulders-display-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-display:swap;font-weight:100 900;src:url(assets/fonts/fraunces-latin-full-italic.woff2) format("woff2-variations"),url(assets/fonts/fraunces-latin-full-italic.woff2) format("woff2")}
 @font-face{font-family:"Archivo";font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2-variations"),url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2")}
 :root{
   --sea:#0F2A3A; --abyss:#081A25; --contour:#7FA3B5; --foam:#E8EEF0; --mist:#B9CCD6;
@@ -48,9 +48,9 @@ a:hover{color:#fff}
 .top nav{display:flex;gap:1.25rem}
 .top a{text-decoration:none}.top a:hover{text-decoration:underline}
 .plate{max-width:40rem;padding:2rem 2rem 1.75rem;border-radius:28px}
-.name{margin:0;font-family:"Big Shoulders",Impact,"Arial Narrow",sans-serif;font-weight:800;line-height:.84;letter-spacing:.01em;font-size:clamp(3.4rem,9vw,7.6rem);color:#fff;text-transform:none}
+.name{margin:0;font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:700;line-height:.92;letter-spacing:-.015em;font-size:clamp(3.1rem,8vw,6.6rem);color:#fff}
 .name .w{display:block;white-space:nowrap}
-.name .l{display:inline-block;font-variation-settings:"wght" 800}
+.name .l{display:inline-block;font-variation-settings:"wght" 640,"SOFT" 0,"WONK" 1,"opsz" 144;will-change:transform;transform-origin:50% 80%}
 .name .l.hot{color:#fff}
 @media (prefers-reduced-motion:reduce){.name .l{transition:none}}
 .name-sub{display:block;font-family:"Archivo",Arial,sans-serif;font-stretch:125%;font-weight:700;font-size:.95rem;letter-spacing:.02em;color:var(--mist);margin:.9rem 0 0}
@@ -76,7 +76,7 @@ body:not(.has-3d) .buoys,.narrow .buoys{display:flex;flex-wrap:wrap;gap:.6rem;ma
 /* Projects */
 .projects{padding:6rem 0 2rem}
 .intro{max-width:44rem;padding:1.75rem 2rem;border-radius:24px;margin-bottom:3rem}
-.section-title{font-weight:800;font-stretch:125%;font-size:clamp(1.8rem,3.4vw,2.6rem);line-height:1.05;margin:0 0 .5rem;color:#fff}
+.section-title{font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:700;font-variation-settings:"SOFT" 50,"WONK" 1,"opsz" 96;letter-spacing:-.01em;font-size:clamp(1.8rem,3.4vw,2.6rem);line-height:1.05;margin:0 0 .5rem;color:#fff}
 .intro p{margin:0;color:#D6E2E8}
 .project{display:grid;gap:1.25rem;margin:0 0 3.5rem;scroll-margin-top:2rem}
 @media (min-width:960px){.project{grid-template-columns:1.1fr 1fr;align-items:stretch}.project:nth-of-type(even) .stage{order:2}}
@@ -91,7 +91,7 @@ body:not(.has-3d) .buoys,.narrow .buoys{display:flex;flex-wrap:wrap;gap:.6rem;ma
 .play:hover{background:#a50d26}.play:disabled{opacity:.6;cursor:progress}
 .status{margin:0;font-size:.95rem;color:#D6E2E8;flex:1 1 14rem;min-height:1.5em}
 .text{border-radius:28px;padding:2rem}
-.text h3{font-weight:800;font-stretch:112%;font-size:clamp(1.6rem,2.8vw,2.1rem);line-height:1.05;margin:0 0 .25rem;color:#fff}
+.text h3{font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:700;font-variation-settings:"SOFT" 50,"WONK" 1,"opsz" 72;font-size:clamp(1.6rem,2.8vw,2.1rem);line-height:1.05;margin:0 0 .25rem;color:#fff}
 .text .kind{color:var(--mist);margin:0 0 1rem;font-size:1rem}
 .text p{max-width:var(--measure);margin:0 0 1rem}
 .text ul{margin:0 0 1.25rem;padding-left:1.1rem;max-width:var(--measure)}
@@ -120,7 +120,7 @@ body:not(.has-3d) .buoys,.narrow .buoys{display:flex;flex-wrap:wrap;gap:.6rem;ma
 .cert::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(18rem circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),transparent 45%);opacity:var(--sheen,0);transition:opacity .25s}
 .cert:hover,.cert:focus-visible{border-color:rgba(var(--mark-rgb),.75);color:#fff}
 .cert .issuer{font-size:.9rem;color:var(--mist)}
-.cert strong{font-family:"Big Shoulders",Impact,sans-serif;font-weight:700;font-size:1.65rem;line-height:1.02;color:#fff}
+.cert strong{font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:650;font-variation-settings:"SOFT" 50,"WONK" 1,"opsz" 48;font-size:1.45rem;line-height:1.02;color:#fff}
 .cert .date{margin-top:auto;font-size:.9rem;color:var(--mist)}
 .cert-note{color:var(--mist);font-size:.95rem;margin:1rem 0 0}
 @media (prefers-reduced-motion:reduce){.cert{transform:none;transition:none}}
@@ -367,8 +367,8 @@ footer p{max-width:var(--measure);color:#D6E2E8}
 </div>
 
 <script type="module">
-import { initSea } from './assets/js/sea.js?v=12';
-import { initModels } from './assets/js/models.js?v=12';
+import { initSea } from './assets/js/sea.js?v=13';
+import { initModels } from './assets/js/models.js?v=13';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Name: each letter thickens or thins as the pointer passes over it.
@@ -380,21 +380,26 @@ if (!reduce) {
   // mouse move, and the weights are eased in one animation frame. That keeps it smooth.
   const plate = document.querySelector('.plate');
   let centres = [], px = -1e4, py = -1e4, raf = 0;
-  const cur = letters.map(() => 800);
+  // Each letter has a small spring: k rises towards 1 near the pointer and springs back
+  // with a little overshoot when the pointer leaves. Near the pointer the letters get
+  // bolder, softer and more "wonky", lift in a wave and tip slightly.
+  const k = letters.map(() => 0), v = letters.map(() => 0);
+  const axes = x => { const c = Math.max(0, Math.min(1, x)); return `"wght" ${Math.round(640 + c * 260)},"SOFT" ${Math.round(c * 100)},"WONK" 1,"opsz" 144`; };
   const measure = () => {
-    letters.forEach(l => (l.style.fontVariationSettings = '"wght" 800'));
+    letters.forEach(l => { l.style.transform = ''; l.style.fontVariationSettings = axes(0); });
     centres = letters.map(l => { const r = l.getBoundingClientRect(); return [r.left + r.width / 2 + scrollX, r.top + r.height / 2 + scrollY]; });
-    letters.forEach((l, i) => (l.style.fontVariationSettings = `"wght" ${Math.round(cur[i])}`));
   };
   const tick = () => {
     raf = 0; let moving = false;
     letters.forEach((l, i) => {
       const [cx, cy] = centres[i] || [0, 0];
-      const k = Math.max(0, 1 - Math.hypot(px - cx, py - cy) / 220);
-      const goal = 800 - k * 640;
-      cur[i] += (goal - cur[i]) * 0.45;
-      if (Math.abs(goal - cur[i]) > 1) moving = true; else cur[i] = goal;
-      l.style.fontVariationSettings = `"wght" ${Math.round(cur[i])}`;
+      const goal = Math.max(0, 1 - Math.hypot(px - cx, py - cy) / 200);
+      v[i] = (v[i] + (goal - k[i]) * 0.2) * 0.74;
+      k[i] += v[i];
+      if (Math.abs(goal - k[i]) > 0.002 || Math.abs(v[i]) > 0.002) moving = true; else { k[i] = goal; v[i] = 0; }
+      const x = k[i];
+      l.style.fontVariationSettings = axes(x);
+      l.style.transform = x > 0.001 || x < -0.001 ? `translateY(${(-x * 16).toFixed(2)}px) rotate(${(Math.sin(i * 1.7) * x * 9).toFixed(2)}deg) scale(${(1 + x * 0.08).toFixed(3)})` : '';
     });
     if (moving) raf = requestAnimationFrame(tick);
   };
