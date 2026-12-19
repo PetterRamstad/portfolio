@@ -5,106 +5,113 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Petter Kjørrefjord Ramstad: AI projects</title>
 <meta name="description" content="MSc Applied AI student at OsloMet building safe-by-default AI systems: local-first RAG, agent workflows with human review, and evaluation tooling.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%230F2A3A%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%23C8102E%22/%3E%3C/svg%3E">
+<link rel="modulepreload" href="assets/vendor/three-bundle.min.js">
 <style>
 @font-face{font-family:"Archivo";font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2-variations"),url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2")}
 :root{
-  --sea:#0F2A3A;      /* deep water, hero and footer */
-  --paper:#E8EEF0;    /* chart paper, page background */
-  --contour:#7FA3B5;  /* depth lines */
-  --hull:#4E5C66;     /* secondary text */
-  --signal:#C8102E;   /* Coast Guard stripe red, the only accent */
-  --white:#FFFFFF;
-  --measure:38rem;
+  --sea:#0F2A3A; --abyss:#081A25; --contour:#7FA3B5; --foam:#E8EEF0; --mist:#B9CCD6; --signal:#C8102E;
+  --glass:rgba(12,36,50,.55); --glass-strong:rgba(232,238,240,.10); --edge:rgba(255,255,255,.16);
+  --measure:36rem;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;background:var(--abyss)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--paper);color:var(--sea);font-family:"Archivo",Arial,sans-serif;font-stretch:100%;font-size:1.0625rem;line-height:1.6}
+body{margin:0;color:var(--foam);font-family:"Archivo",Arial,sans-serif;font-size:1.0625rem;line-height:1.6;
+  background:var(--sea) url(assets/chart.svg) center top/cover fixed}
+body.has-3d{background:linear-gradient(180deg,var(--sea),var(--abyss) 120vh)}
 a{color:inherit;text-decoration-thickness:2px;text-underline-offset:.2em;text-decoration-color:var(--signal)}
-a:hover{color:var(--signal)}
+a:hover{color:#fff}
 :focus-visible{outline:3px solid var(--signal);outline-offset:3px}
-.wrap{max-width:72rem;margin:0 auto;padding:0 1.5rem}
-.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:var(--white);padding:.5rem 1rem;z-index:5}
+.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;color:var(--sea);padding:.5rem 1rem;z-index:20}
+.wrap{max-width:74rem;margin:0 auto;padding:0 1.5rem;position:relative}
 
-/* Hero: a sea chart where each project is a marked position */
-.hero{position:relative;background:linear-gradient(90deg,rgba(15,42,58,.85) 0%,rgba(15,42,58,.55) 45%,rgba(15,42,58,0) 70%),url(assets/chart.svg) center/cover no-repeat,var(--sea);color:var(--white);overflow:hidden}
-.hero .wrap{position:relative;min-height:min(92vh,52rem);display:flex;flex-direction:column;justify-content:space-between;padding-top:2rem;padding-bottom:2.5rem}
-.top{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.95rem}
-.top nav{display:flex;gap:1.25rem;flex-wrap:wrap}
-.top a{text-decoration:none}.top a:hover{text-decoration:underline;color:var(--white)}
-.name{margin:0;font-weight:820;font-stretch:125%;line-height:.92;letter-spacing:-.01em;font-size:clamp(2.6rem,8.2vw,6.6rem)}
+#sea{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;cursor:grab;touch-action:pan-y}
+#sea:active{cursor:grabbing}
+.page{position:relative;z-index:1;pointer-events:none}
+.page a,.page button,.glass,.page nav,.page footer{pointer-events:auto}
+
+.glass{background:var(--glass);border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 60px -30px rgba(0,0,0,.6)}
+
+/* Hero */
+.hero .wrap{min-height:100vh;display:flex;flex-direction:column;justify-content:space-between;padding-top:1.5rem;padding-bottom:2rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;font-size:.95rem;padding:.6rem 1rem;border-radius:999px}
+.top nav{display:flex;gap:1.25rem}
+.top a{text-decoration:none}.top a:hover{text-decoration:underline}
+.plate{max-width:40rem;padding:2rem 2rem 1.75rem;border-radius:28px}
+.name{margin:0;font-weight:820;font-stretch:125%;line-height:.92;letter-spacing:-.01em;font-size:clamp(2.4rem,6.6vw,5.4rem);color:#fff}
 .name span{display:block}
-.pitch{max-width:34rem;font-size:clamp(1.05rem,1.6vw,1.25rem);color:#D6E2E8;margin:1.5rem 0 0}
-.stripe{width:7rem;height:.45rem;background:var(--signal);margin-top:1.5rem}
-.avail{font-size:.95rem;color:#B9CCD6;margin:.75rem 0 0}
+.pitch{font-size:clamp(1.02rem,1.5vw,1.2rem);color:#D6E2E8;margin:1.25rem 0 0;max-width:34rem}
+.stripe{width:6rem;height:.4rem;background:var(--signal);margin-top:1.4rem}
+.avail{font-size:.95rem;color:var(--mist);margin:.75rem 0 0}
+.hint{font-size:.9rem;color:var(--mist);margin:0}
+.hint b{color:#fff;font-weight:600}
 
-.marks{list-style:none;margin:0;padding:0}
-.mark a{display:flex;align-items:center;gap:.6rem;text-decoration:none;font-weight:600;font-stretch:90%}
-.mark i{width:1.1rem;height:1.1rem;border:2px solid var(--white);border-radius:50%;position:relative;flex:none;background:rgba(15,42,58,.6)}
-.mark i::after{content:"";position:absolute;inset:3px;background:var(--signal);border-radius:50%}
-.mark a:hover i{transform:scale(1.25)}
-.mark a:hover{color:var(--white)}
-@media (prefers-reduced-motion:no-preference){.mark i{transition:transform .15s}}
-@media (min-width:900px){
-  .marks{position:absolute;inset:0;pointer-events:none}
-  .mark{position:absolute;pointer-events:auto}
-  .mark:nth-child(1){left:68%;top:20%}
-  .mark:nth-child(2){left:82%;top:35%}
-  .mark:nth-child(3){left:71%;top:52%}
-  .mark:nth-child(4){left:84%;top:66%}
-  .mark:nth-child(5){left:70%;top:80%}
-  .mark span{background:rgba(15,42,58,.75);padding:.1rem .45rem}
-}
-@media (max-width:899px){.marks{display:grid;gap:.6rem;margin-top:2rem}}
+/* Buoy labels: real links pinned to the 3D buoys */
+.buoys{list-style:none;margin:0;padding:0}
+.buoys a{display:inline-block;padding:.25rem .7rem;border-radius:999px;font-weight:600;font-stretch:92%;text-decoration:none;font-size:.95rem;
+  background:rgba(15,42,58,.55);border:1px solid var(--edge);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.buoys a.is-hot,.buoys a:hover,.buoys a:focus-visible{background:var(--signal);border-color:var(--signal);color:#fff}
+.has-3d:not(.narrow) .buoys li{position:fixed;left:0;top:0;z-index:2;transition:opacity .2s}
+@media (prefers-reduced-motion:reduce){.has-3d .buoys li{transition:none}}
+.has-3d:not(.narrow) .buoys{pointer-events:none}.has-3d .buoys a{pointer-events:auto}
+body:not(.has-3d) .buoys,.narrow .buoys{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+.narrow .buoys.parked li{opacity:1 !important}
+.has-3d .buoys.parked li{opacity:0 !important;pointer-events:none}
 
 /* Projects */
-.projects{padding:5rem 0 2rem}
-.section-title{font-weight:800;font-stretch:125%;font-size:clamp(1.8rem,3.5vw,2.6rem);line-height:1.05;margin:0 0 .5rem}
-.section-lead{max-width:var(--measure);color:var(--hull);margin:0 0 3rem}
-.project{display:grid;gap:2rem;align-items:center;padding:3rem 0;border-top:2px solid var(--sea)}
-.project figure{margin:0;border:2px solid var(--sea);background:#DDE7EC}
-.project figure img{display:block;width:100%;height:auto}
-.project h3{font-weight:800;font-stretch:112%;font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.05;margin:0 0 .25rem}
-.project .kind{color:var(--hull);margin:0 0 1rem;font-size:1rem}
-.project p{max-width:var(--measure);margin:0 0 1rem}
-.project ul{margin:0 0 1.25rem;padding-left:1.1rem;max-width:var(--measure)}
-.project li{margin:.25rem 0}
-.project li::marker{color:var(--signal)}
-.stack{font-size:.95rem;color:var(--hull)}
+.projects{padding:6rem 0 2rem}
+.intro{max-width:44rem;padding:1.75rem 2rem;border-radius:24px;margin-bottom:3rem}
+.section-title{font-weight:800;font-stretch:125%;font-size:clamp(1.8rem,3.4vw,2.6rem);line-height:1.05;margin:0 0 .5rem;color:#fff}
+.intro p{margin:0;color:#D6E2E8}
+.project{display:grid;gap:1.25rem;margin:0 0 3.5rem;scroll-margin-top:2rem}
+@media (min-width:960px){.project{grid-template-columns:1.1fr 1fr;align-items:stretch}.project:nth-of-type(even) .stage{order:2}}
+.stage{position:relative;border-radius:28px;overflow:hidden;min-height:22rem;display:flex;flex-direction:column}
+.stage canvas{display:none;width:100%;flex:1;min-height:18rem;cursor:grab;touch-action:pan-y}
+.stage canvas:active{cursor:grabbing}
+.stage .fallback{display:block;width:100%;height:auto;flex:1;object-fit:cover}
+.stage.is-live canvas{display:block}.stage.is-live .fallback{display:none}
+.stage-ui{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem;padding:1rem 1.25rem;border-top:1px solid var(--edge);background:rgba(8,26,37,.35)}
+.stage:not(.is-live) .stage-ui{display:none}
+.play{font:inherit;font-weight:700;color:#fff;background:var(--signal);border:0;border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
+.play:hover{background:#a50d26}.play:disabled{opacity:.6;cursor:progress}
+.status{margin:0;font-size:.95rem;color:#D6E2E8;flex:1 1 14rem;min-height:1.5em}
+.text{border-radius:28px;padding:2rem}
+.text h3{font-weight:800;font-stretch:112%;font-size:clamp(1.6rem,2.8vw,2.1rem);line-height:1.05;margin:0 0 .25rem;color:#fff}
+.text .kind{color:var(--mist);margin:0 0 1rem;font-size:1rem}
+.text p{max-width:var(--measure);margin:0 0 1rem}
+.text ul{margin:0 0 1.25rem;padding-left:1.1rem;max-width:var(--measure)}
+.text li{margin:.3rem 0}.text li::marker{color:var(--signal)}
+.stack{font-size:.95rem;color:var(--mist)}
 .links{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
-.btn{display:inline-block;padding:.65rem 1.1rem;border:2px solid var(--sea);font-weight:700;text-decoration:none}
-.btn.primary{background:var(--sea);color:var(--white)}
-.btn:hover{background:var(--signal);border-color:var(--signal);color:var(--white)}
-.private{font-size:.95rem;color:var(--hull);align-self:center}
-@media (min-width:900px){
-  .project{grid-template-columns:1.05fr 1fr;gap:3.5rem}
-  .project:nth-of-type(even) figure{order:2}
-}
+.btn{display:inline-block;padding:.65rem 1.15rem;border-radius:12px;border:1px solid var(--edge);font-weight:700;text-decoration:none;background:var(--glass-strong)}
+.btn.primary{background:#fff;color:var(--sea);border-color:#fff}
+.btn:hover{background:var(--signal);border-color:var(--signal);color:#fff}
+.private{font-size:.95rem;color:var(--mist);align-self:center}
 
-/* Background: a real sequence, so a timeline */
-.background{padding:4rem 0 5rem}
-.timeline{list-style:none;margin:2rem 0 0;padding:0;display:grid;gap:0}
-.timeline li{display:grid;grid-template-columns:8.5rem 1fr;gap:1.5rem;padding:1.25rem 0;border-top:1px solid var(--contour)}
-.timeline .when{font-weight:700;font-stretch:112%}
-.timeline h3{margin:0;font-size:1.15rem}
-.timeline p{margin:.25rem 0 0;max-width:var(--measure);color:var(--hull)}
-@media (max-width:560px){.timeline li{grid-template-columns:1fr;gap:.25rem}}
+/* Background timeline (a real sequence) */
+.background .glass{border-radius:28px;padding:2rem;margin-bottom:4rem}
+.timeline{list-style:none;margin:1.25rem 0 0;padding:0}
+.timeline li{display:grid;grid-template-columns:8.5rem 1fr;gap:1.5rem;padding:1.1rem 0;border-top:1px solid var(--edge)}
+.timeline .when{font-weight:700;font-stretch:112%;color:#fff}
+.timeline h3{margin:0;font-size:1.1rem;color:#fff}
+.timeline p{margin:.25rem 0 0;color:var(--mist)}
+@media (max-width:560px){.timeline li{grid-template-columns:1fr;gap:.25rem}.plate,.text,.intro,.background .glass{padding:1.4rem;border-radius:22px}}
 
-footer{background:var(--sea);color:var(--white);padding:4rem 0}
-footer .section-title{color:var(--white)}
+footer .glass{border-radius:28px;padding:2.25rem 2rem;margin-bottom:3rem}
 footer p{max-width:var(--measure);color:#D6E2E8}
-footer .links .btn{border-color:var(--white)}
-footer .links .btn.primary{background:var(--white);color:var(--sea)}
-footer .links .btn:hover{background:var(--signal);border-color:var(--signal);color:var(--white)}
-.fine{font-size:.85rem;color:#9BB4C1;margin-top:2.5rem}
 </style>
 </head>
 <body>
 <a class="skip" href="#projects">Skip to projects</a>
+<canvas id="sea" aria-hidden="true"></canvas>
 
+<div class="page">
 <header class="hero">
   <div class="wrap">
-    <div class="top">
+    <div class="top glass">
       <span>MSc Applied AI, OsloMet</span>
       <nav aria-label="Contact">
         <a href="mailto:petterkramstad@gmail.com">Email</a>
@@ -113,19 +120,20 @@ footer .links .btn:hover{background:var(--signal);border-color:var(--signal);col
       </nav>
     </div>
 
-    <div>
+    <div class="plate glass">
       <h1 class="name"><span>Petter</span><span>Kjørrefjord</span><span>Ramstad</span></h1>
       <p class="pitch">I build AI systems that are safe by default: retrieval with visible sources, agents that ask before they act, local inference and evaluation tooling. Before that I served in the Norwegian Coast Guard as a weapons technician and smoke diver.</p>
       <div class="stripe" aria-hidden="true"></div>
       <p class="avail">Open to part-time roles now, summer internships 2027 and full-time roles from summer 2027. Based in Oslo.</p>
     </div>
 
-    <ul class="marks" aria-label="Projects">
-      <li class="mark"><a href="#roomstudio"><i aria-hidden="true"></i><span>RoomStudio</span></a></li>
-      <li class="mark"><a href="#manualai"><i aria-hidden="true"></i><span>ManualAI</span></a></li>
-      <li class="mark"><a href="#rationalizer"><i aria-hidden="true"></i><span>Rationalizer</span></a></li>
-      <li class="mark"><a href="#second-brain"><i aria-hidden="true"></i><span>Second Brain</span></a></li>
-      <li class="mark"><a href="#furniture-deal-watcher"><i aria-hidden="true"></i><span>Furniture Deal Watcher</span></a></li>
+    <p class="hint" id="hint">Each buoy on the chart is a project. <b>Drag the sea to turn it</b>, or pick a buoy to jump to the project.</p>
+    <ul class="buoys" id="buoys" aria-label="Projects">
+      <li><a href="#roomstudio" data-id="roomstudio">RoomStudio</a></li>
+      <li><a href="#manualai" data-id="manualai">ManualAI</a></li>
+      <li><a href="#rationalizer" data-id="rationalizer">Rationalizer</a></li>
+      <li><a href="#second-brain" data-id="second-brain">Second Brain</a></li>
+      <li><a href="#furniture-deal-watcher" data-id="furniture-deal-watcher">Furniture Deal Watcher</a></li>
     </ul>
   </div>
 </header>
@@ -133,13 +141,21 @@ footer .links .btn:hover{background:var(--signal);border-color:var(--signal);col
 <main>
 <section class="projects" id="projects">
   <div class="wrap">
-    <h2 class="section-title">Projects</h2>
-    <p class="section-lead">Five systems I designed and built on my own, from computer vision to retrieval, agents and a user study. Each one has a full case study with how it works and what I learned.</p>
+    <div class="intro glass">
+      <h2 class="section-title">Projects</h2>
+      <p>Five systems I designed and built on my own, from computer vision to retrieval, agents and a user study. Rotate each model and press its button to see what the project does. Each one has a full case study.</p>
+    </div>
 
     <article class="project" id="roomstudio">
-      <figure><img src="assets/roomstudio.svg" alt="Illustration of a room with a sofa marked by a dashed outline and replaced by a new chair" width="640" height="420"></figure>
-      <div>
-        <h3>RoomStudio</h3>
+      <div class="stage glass" data-model="roomstudio">
+        <img class="fallback" src="assets/roomstudio.svg" alt="Illustration of a room with a sofa marked by a dashed outline and replaced by a new chair" width="640" height="420">
+        <canvas aria-label="Interactive 3D model of roomstudio. Drag to rotate."></canvas>
+        <div class="stage-ui">
+          <button type="button" class="play">Show how it works</button>
+          <p role="status" class="status">Drag the model to rotate it.</p>
+        </div>
+      </div>
+      <div class="text glass"><h3>RoomStudio</h3>
         <p class="kind">AI interior design and 3D room planning</p>
         <p>Plan a room in 3D and 2D, mark a piece of furniture in a photo of the real room, and get an edited image back. All inference runs on your own machine.</p>
         <ul>
@@ -149,16 +165,22 @@ footer .links .btn:hover{background:var(--signal);border-color:var(--signal);col
         </ul>
         <p class="stack">React, TypeScript, Three.js, FastAPI, SQLite, SDXL, DINOv3, Playwright</p>
         <div class="links">
-          <a class="btn primary" href="https://github.com/PetterRamstad/portfolio/blob/main/projects/roomstudio.md">Read the case study</a>
+          <a class="btn primary" href="https://github.com/PetterRamstad/portifolio/blob/main/projects/roomstudio.md">Read the case study</a>
           <a class="btn" href="https://github.com/PetterRamstad/RoomStudio">View the code</a>
         </div>
       </div>
     </article>
 
     <article class="project" id="manualai">
-      <figure><img src="assets/manualai.svg" alt="Illustration of a manual page with two highlighted passages linked to numbered citations in an answer" width="640" height="420"></figure>
-      <div>
-        <h3>ManualAI</h3>
+      <div class="stage glass" data-model="manualai">
+        <img class="fallback" src="assets/manualai.svg" alt="Illustration of a manual page with two highlighted passages linked to numbered citations in an answer" width="640" height="420">
+        <canvas aria-label="Interactive 3D model of manualai. Drag to rotate."></canvas>
+        <div class="stage-ui">
+          <button type="button" class="play">Show how it works</button>
+          <p role="status" class="status">Drag the model to rotate it.</p>
+        </div>
+      </div>
+      <div class="text glass"><h3>ManualAI</h3>
         <p class="kind">Question answering over PDF manuals</p>
         <p>Ask a question about your manuals and get an answer that shows exactly which passages it used, with rank, score and page. Runs locally by default.</p>
         <ul>
@@ -168,16 +190,22 @@ footer .links .btn:hover{background:var(--signal);border-color:var(--signal);col
         </ul>
         <p class="stack">Python, FastAPI, SQLAlchemy, SQLite, sentence-transformers, Ollama, Docker</p>
         <div class="links">
-          <a class="btn primary" href="https://github.com/PetterRamstad/portfolio/blob/main/projects/manualai.md">Read the case study</a>
+          <a class="btn primary" href="https://github.com/PetterRamstad/portifolio/blob/main/projects/manualai.md">Read the case study</a>
           <a class="btn" href="https://github.com/PetterRamstad/ManualAI">View the code</a>
         </div>
       </div>
     </article>
 
     <article class="project" id="rationalizer">
-      <figure><img src="assets/rationalizer.svg" alt="Illustration of a rating scale, three suggested rationales and five bars of nearly equal height" width="640" height="420"></figure>
-      <div>
-        <h3>Rationalizer ablation study</h3>
+      <div class="stage glass" data-model="rationalizer">
+        <img class="fallback" src="assets/rationalizer.svg" alt="Illustration of a rating scale, three suggested rationales and five bars of nearly equal height" width="640" height="420">
+        <canvas aria-label="Interactive 3D model of rationalizer. Drag to rotate."></canvas>
+        <div class="stage-ui">
+          <button type="button" class="play">Show how it works</button>
+          <p role="status" class="status">Drag the model to rotate it.</p>
+        </div>
+      </div>
+      <div class="text glass"><h3>Rationalizer ablation study</h3>
         <p class="kind">A user study on an AI rationale assistant</p>
         <p>Which parts of an LLM assistant actually help people explain their questionnaire ratings? I adapted Rationalizer (Shih et al., 2026), ran it on a local model and tested it with 15 adults.</p>
         <ul>
@@ -187,16 +215,22 @@ footer .links .btn:hover{background:var(--signal);border-color:var(--signal);col
         </ul>
         <p class="stack">Python, FastAPI, SQLite, Llama 3.2 3B via Ollama, statsmodels</p>
         <div class="links">
-          <a class="btn primary" href="https://github.com/PetterRamstad/portfolio/blob/main/projects/rationalizer.md">Read the case study</a>
+          <a class="btn primary" href="https://github.com/PetterRamstad/portifolio/blob/main/projects/rationalizer.md">Read the case study</a>
           <a class="btn" href="https://github.com/PetterRamstad/Rationalizer">View the code</a>
         </div>
       </div>
     </article>
 
     <article class="project" id="second-brain">
-      <figure><img src="assets/second-brain.svg" alt="Illustration of a task in the middle of a loop between three agents, each with a check mark" width="640" height="420"></figure>
-      <div>
-        <h3>Second Brain</h3>
+      <div class="stage glass" data-model="second-brain">
+        <img class="fallback" src="assets/second-brain.svg" alt="Illustration of a task in the middle of a loop between three agents, each with a check mark" width="640" height="420">
+        <canvas aria-label="Interactive 3D model of second brain. Drag to rotate."></canvas>
+        <div class="stage-ui">
+          <button type="button" class="play">Show how it works</button>
+          <p role="status" class="status">Drag the model to rotate it.</p>
+        </div>
+      </div>
+      <div class="text glass"><h3>Second Brain</h3>
         <p class="kind">A harness that keeps AI coding agents in check</p>
         <p>My own system where Claude Code and Codex share one task ledger. Every result is reviewed by a different agent and checked by an independent verifier before a task can close.</p>
         <ul>
@@ -206,16 +240,22 @@ footer .links .btn:hover{background:var(--signal);border-color:var(--signal);col
         </ul>
         <p class="stack">Python, SQLite, Ollama, MCP, GitHub Actions</p>
         <div class="links">
-          <a class="btn primary" href="https://github.com/PetterRamstad/portfolio/blob/main/projects/second-brain.md">Read the case study</a>
+          <a class="btn primary" href="https://github.com/PetterRamstad/portifolio/blob/main/projects/second-brain.md">Read the case study</a>
           <span class="private">Code is private: it works on personal data</span>
         </div>
       </div>
     </article>
 
     <article class="project" id="furniture-deal-watcher">
-      <figure><img src="assets/furniture-deal-watcher.svg" alt="Illustration of a sofa with a width ruler and two price tags, the lower price highlighted" width="640" height="420"></figure>
-      <div>
-        <h3>Furniture Deal Watcher</h3>
+      <div class="stage glass" data-model="furniture-deal-watcher">
+        <img class="fallback" src="assets/furniture-deal-watcher.svg" alt="Illustration of a sofa with a width ruler and two price tags, the lower price highlighted" width="640" height="420">
+        <canvas aria-label="Interactive 3D model of furniture deal watcher. Drag to rotate."></canvas>
+        <div class="stage-ui">
+          <button type="button" class="play">Show how it works</button>
+          <p role="status" class="status">Drag the model to rotate it.</p>
+        </div>
+      </div>
+      <div class="text glass"><h3>Furniture Deal Watcher</h3>
         <p class="kind">Finds the same furniture, or a lookalike, for less</p>
         <p>Watches a piece of furniture and finds it, or a lookalike that fits the same space, at a better price in other stores. Runs on one PC with no paid APIs.</p>
         <ul>
@@ -225,7 +265,7 @@ footer .links .btn:hover{background:var(--signal);border-color:var(--signal);col
         </ul>
         <p class="stack">Python, open_clip, SearXNG, SQLite, pytest</p>
         <div class="links">
-          <a class="btn primary" href="https://github.com/PetterRamstad/portfolio/blob/main/projects/furniture-deal-watcher.md">Read the case study</a>
+          <a class="btn primary" href="https://github.com/PetterRamstad/portifolio/blob/main/projects/furniture-deal-watcher.md">Read the case study</a>
           <span class="private">Code is private: it works on personal data</span>
         </div>
       </div>
@@ -235,26 +275,53 @@ footer .links .btn:hover{background:var(--signal);border-color:var(--signal);col
 
 <section class="background" aria-labelledby="bg-title">
   <div class="wrap">
-    <h2 class="section-title" id="bg-title">Background</h2>
-    <ol class="timeline">
-      <li><span class="when">2021 to 2022</span><div><h3>Norwegian Coast Guard</h3><p>Weapons technician and smoke diver, with shared responsibility for training other smoke divers.</p></div></li>
-      <li><span class="when">2022 to 2025</span><div><h3>BSc Cognitive Science, University of Bergen</h3><p>Specialisation in information science.</p></div></li>
-      <li><span class="when">2025 to 2027</span><div><h3>MSc Applied Artificial Intelligence, OsloMet</h3><p>Graduating June 2027.</p></div></li>
-    </ol>
+    <div class="glass">
+      <h2 class="section-title" id="bg-title">Background</h2>
+      <ol class="timeline">
+        <li><span class="when">2021 to 2022</span><div><h3>Norwegian Coast Guard</h3><p>Weapons technician and smoke diver, with shared responsibility for training other smoke divers.</p></div></li>
+        <li><span class="when">2022 to 2025</span><div><h3>BSc Cognitive Science, University of Bergen</h3><p>Specialisation in information science.</p></div></li>
+        <li><span class="when">2025 to 2027</span><div><h3>MSc Applied Artificial Intelligence, OsloMet</h3><p>Graduating June 2027.</p></div></li>
+      </ol>
+    </div>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <h2 class="section-title">Let's talk</h2>
-    <p>I'm looking for work in AI and technology, including security and defence. Norwegian and English. CV on request.</p>
-    <div class="links">
-      <a class="btn primary" href="mailto:petterkramstad@gmail.com">Email me</a>
-      <a class="btn" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/">LinkedIn</a>
-      <a class="btn" href="https://github.com/PetterRamstad">GitHub</a>
+    <div class="glass">
+      <h2 class="section-title">Let's talk</h2>
+      <p>I'm looking for work in AI and technology, including security and defence. Norwegian and English. CV on request.</p>
+      <div class="links">
+        <a class="btn primary" href="mailto:petterkramstad@gmail.com">Email me</a>
+        <a class="btn" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/">LinkedIn</a>
+        <a class="btn" href="https://github.com/PetterRamstad">GitHub</a>
+      </div>
     </div>
   </div>
 </footer>
+</div>
+
+<script type="module">
+import { initSea } from './assets/js/sea.js';
+import { initModels } from './assets/js/models.js';
+const links = [...document.querySelectorAll('#buoys a')];
+// Buoy positions on the chart (0..1 across and down), spread over the open water on the right.
+const spots = { roomstudio:[.66,.32], manualai:[.79,.40], rationalizer:[.68,.60], 'second-brain':[.84,.60], 'furniture-deal-watcher':[.74,.80] };
+const sea = initSea({
+  canvas: document.getElementById('sea'),
+  buoys: links.map(a => ({ id: a.dataset.id, u: spots[a.dataset.id][0], v: spots[a.dataset.id][1], label: a })),
+  onSelect: id => document.getElementById(id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+});
+if (sea) {
+  document.body.classList.add('has-3d');
+  // Hide buoy labels once the hero scrolls away, so they never float over the projects.
+  const list = document.getElementById('buoys');
+  new IntersectionObserver(([e]) => list.classList.toggle('parked', !e.isIntersecting), { threshold: .25 }).observe(document.querySelector('.hero'));
+} else {
+  document.getElementById('hint').textContent = 'Pick a project to jump to it.';
+}
+initModels([...document.querySelectorAll('.stage')]);
+</script>
 </body>
 </html>
