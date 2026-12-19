@@ -50,7 +50,7 @@ a:hover{color:#fff}
 .plate{max-width:40rem;padding:2rem 2rem 1.75rem;border-radius:28px}
 .name{margin:0;font-family:"Big Shoulders",Impact,"Arial Narrow",sans-serif;font-weight:800;line-height:.84;letter-spacing:.01em;font-size:clamp(3.4rem,9vw,7.6rem);color:#fff;text-transform:none}
 .name .w{display:block;white-space:nowrap}
-.name .l{display:inline-block;font-variation-settings:"wght" 800;transition:font-variation-settings .35s ease-out,color .35s}
+.name .l{display:inline-block;font-variation-settings:"wght" 800}
 .name .l.hot{color:#fff}
 @media (prefers-reduced-motion:reduce){.name .l{transition:none}}
 .name-sub{display:block;font-family:"Archivo",Arial,sans-serif;font-stretch:125%;font-weight:700;font-size:.95rem;letter-spacing:.02em;color:var(--mist);margin:.9rem 0 0}
@@ -367,8 +367,8 @@ footer p{max-width:var(--measure);color:#D6E2E8}
 </div>
 
 <script type="module">
-import { initSea } from './assets/js/sea.js?v=11';
-import { initModels } from './assets/js/models.js?v=11';
+import { initSea } from './assets/js/sea.js?v=12';
+import { initModels } from './assets/js/models.js?v=12';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Name: each letter thickens or thins as the pointer passes over it.
@@ -376,13 +376,34 @@ const name = document.getElementById('name');
 name.querySelectorAll('.w').forEach(w => { w.innerHTML = [...w.textContent].map(c => `<span class="l">${c}</span>`).join(''); });
 const letters = [...name.querySelectorAll('.l')];
 if (!reduce) {
+  // Letter centres are measured once (and again after resize or scroll), not on every
+  // mouse move, and the weights are eased in one animation frame. That keeps it smooth.
   const plate = document.querySelector('.plate');
-  plate.addEventListener('pointermove', e => letters.forEach(l => {
-    const r = l.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-    const k = Math.max(0, 1 - d / 220);
-    l.style.fontVariationSettings = `"wght" ${Math.round(800 - k * 640)}`;
-  }));
-  plate.addEventListener('pointerleave', () => letters.forEach(l => (l.style.fontVariationSettings = '')));
+  let centres = [], px = -1e4, py = -1e4, raf = 0;
+  const cur = letters.map(() => 800);
+  const measure = () => {
+    letters.forEach(l => (l.style.fontVariationSettings = '"wght" 800'));
+    centres = letters.map(l => { const r = l.getBoundingClientRect(); return [r.left + r.width / 2 + scrollX, r.top + r.height / 2 + scrollY]; });
+    letters.forEach((l, i) => (l.style.fontVariationSettings = `"wght" ${Math.round(cur[i])}`));
+  };
+  const tick = () => {
+    raf = 0; let moving = false;
+    letters.forEach((l, i) => {
+      const [cx, cy] = centres[i] || [0, 0];
+      const k = Math.max(0, 1 - Math.hypot(px - cx, py - cy) / 220);
+      const goal = 800 - k * 640;
+      cur[i] += (goal - cur[i]) * 0.45;
+      if (Math.abs(goal - cur[i]) > 1) moving = true; else cur[i] = goal;
+      l.style.fontVariationSettings = `"wght" ${Math.round(cur[i])}`;
+    });
+    if (moving) raf = requestAnimationFrame(tick);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  plate.addEventListener('pointerenter', () => { if (!centres.length) measure(); });
+  plate.addEventListener('pointermove', e => { if (!centres.length) measure(); px = e.clientX + scrollX; py = e.clientY + scrollY; kick(); });
+  plate.addEventListener('pointerleave', () => { px = py = -1e4; kick(); });
+  addEventListener('resize', () => { centres = []; });
+  document.fonts && document.fonts.ready.then(() => { centres = []; });
 }
 
 // Certificates: glass tiles tilt toward the pointer and catch the light.
