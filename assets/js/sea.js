@@ -174,7 +174,9 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   const resize = () => {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h;
-    narrow = w < 760; document.body.classList.toggle('narrow', narrow);
+    // Too little open water beside the intro for buoys and labels: show the buoy list instead.
+    const pl = avoid[1] && avoid[1].getBoundingClientRect();
+    narrow = w < 760 || (pl && w - pl.right < 380); document.body.classList.toggle('narrow', narrow);
     camera.fov = narrow ? 55 : 38; camera.updateProjectionMatrix();
   };
   addEventListener('resize', resize); resize();
@@ -212,7 +214,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     // lands in the open water right of the intro panel. Buoys never leave their map spot.
     const bar = blocks[0], plateBox = blocks[1];
     let wantZoom = 1, wantX = 0, wantY = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    if (inHero && !narrow && plateBox && plateBox.bottom > 0) {
+    if (inHero && r.width >= 760 && plateBox && plateBox.bottom > 0) {
       probe.position.copy(camera.position); probe.quaternion.copy(camera.quaternion);
       probe.aspect = camera.aspect; probe.fov = camera.fov; probe.updateProjectionMatrix(); probe.updateMatrixWorld(true);
       buoyObjs.forEach(b => {
@@ -220,9 +222,9 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
         const sx = (pv.x * 0.5 + 0.5) * r.width, sy = (-pv.y * 0.5 + 0.5) * r.height;
         x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
       });
-      const f = { l: plateBox.right + 70, r: r.width - 210, t: bar.bottom + 50, b: Math.min(r.height, plateBox.bottom) - 30 };
-      if (f.r - f.l > 60 && f.b - f.t > 60) {
-        wantZoom = Math.min(1.6, (f.r - f.l) / Math.max(1, x1 - x0), (f.b - f.t) / Math.max(1, y1 - y0));
+      const f = { l: plateBox.right + 70, r: r.width - (narrow ? 40 : 210), t: bar.bottom + 50, b: Math.min(r.height, plateBox.bottom) - 30 };
+      if (f.r - f.l > 150 && f.b - f.t > 150) {
+        wantZoom = Math.min(1.6, (f.r - f.l) / Math.max(1, x1 - x0), (f.b - f.t) / Math.max(1, y1 - y0)); wantZoom = Math.max(0.7, wantZoom);
         const cx = r.width / 2, cy = r.height / 2;
         wantX = (f.l + f.r) / 2 - (cx + ((x0 + x1) / 2 - cx) * wantZoom);
         wantY = (f.t + f.b) / 2 - (cy + ((y0 + y1) / 2 - cy) * wantZoom);
