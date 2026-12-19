@@ -8,6 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%230F2A3A%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%23C8102E%22/%3E%3C/svg%3E">
 <link rel="modulepreload" href="assets/vendor/three-bundle.min.js">
 <style>
+@font-face{font-family:"Big Shoulders";font-style:normal;font-display:swap;font-weight:100 900;src:url(assets/fonts/big-shoulders-display-latin-wght-normal.woff2) format("woff2-variations"),url(assets/fonts/big-shoulders-display-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:"Archivo";font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2-variations"),url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2")}
 :root{
   --sea:#0F2A3A; --abyss:#081A25; --contour:#7FA3B5; --foam:#E8EEF0; --mist:#B9CCD6; --signal:#C8102E;
@@ -19,7 +20,7 @@ html{scroll-behavior:smooth;background:var(--abyss)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;color:var(--foam);font-family:"Archivo",Arial,sans-serif;font-size:1.0625rem;line-height:1.6;
   background:var(--sea) url(assets/chart.svg) center top/cover fixed}
-body.has-3d{background:linear-gradient(180deg,var(--sea),var(--abyss) 120vh)}
+body.has-3d{background:var(--abyss)}
 a{color:inherit;text-decoration-thickness:2px;text-underline-offset:.2em;text-decoration-color:var(--signal)}
 a:hover{color:#fff}
 :focus-visible{outline:3px solid var(--signal);outline-offset:3px}
@@ -41,8 +42,12 @@ a:hover{color:#fff}
 .top nav{display:flex;gap:1.25rem}
 .top a{text-decoration:none}.top a:hover{text-decoration:underline}
 .plate{max-width:40rem;padding:2rem 2rem 1.75rem;border-radius:28px}
-.name{margin:0;font-weight:820;font-stretch:125%;line-height:.92;letter-spacing:-.01em;font-size:clamp(2.4rem,6.6vw,5.4rem);color:#fff}
-.name span{display:block}
+.name{margin:0;font-family:"Big Shoulders",Impact,"Arial Narrow",sans-serif;font-weight:800;line-height:.84;letter-spacing:.01em;font-size:clamp(3.4rem,9vw,7.6rem);color:#fff;text-transform:none}
+.name .w{display:block;white-space:nowrap}
+.name .l{display:inline-block;font-variation-settings:"wght" 800;transition:font-variation-settings .35s ease-out,color .35s}
+.name .l.hot{color:#fff}
+@media (prefers-reduced-motion:reduce){.name .l{transition:none}}
+.name-sub{display:block;font-family:"Archivo",Arial,sans-serif;font-stretch:125%;font-weight:700;font-size:.95rem;letter-spacing:.02em;color:var(--mist);margin:.9rem 0 0}
 .pitch{font-size:clamp(1.02rem,1.5vw,1.2rem);color:#D6E2E8;margin:1.25rem 0 0;max-width:34rem}
 .stripe{width:6rem;height:.4rem;background:var(--signal);margin-top:1.4rem}
 .avail{font-size:.95rem;color:var(--mist);margin:.75rem 0 0}
@@ -53,6 +58,7 @@ a:hover{color:#fff}
 .buoys{list-style:none;margin:0;padding:0}
 .buoys a{display:inline-block;padding:.25rem .7rem;border-radius:999px;font-weight:600;font-stretch:92%;text-decoration:none;font-size:.95rem;
   background:rgba(15,42,58,.55);border:1px solid var(--edge);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.has-3d:not(.narrow) .buoys a:focus-visible{opacity:1}
 .buoys a.is-hot,.buoys a:hover,.buoys a:focus-visible{background:var(--signal);border-color:var(--signal);color:#fff}
 .has-3d:not(.narrow) .buoys li{position:fixed;left:0;top:0;z-index:2;transition:opacity .2s}
 @media (prefers-reduced-motion:reduce){.has-3d .buoys li{transition:none}}
@@ -94,12 +100,24 @@ body:not(.has-3d) .buoys,.narrow .buoys{display:flex;flex-wrap:wrap;gap:.6rem;ma
 /* Background timeline (a real sequence) */
 .background .glass{border-radius:28px;padding:2rem;margin-bottom:4rem}
 .timeline{list-style:none;margin:1.25rem 0 0;padding:0}
-.timeline li{display:grid;grid-template-columns:8.5rem 1fr;gap:1.5rem;padding:1.1rem 0;border-top:1px solid var(--edge)}
+.timeline li{display:grid;grid-template-columns:9rem 1fr;gap:1.5rem;padding:1.1rem 0;border-top:1px solid var(--edge)}
 .timeline .when{font-weight:700;font-stretch:112%;color:#fff}
 .timeline h3{margin:0;font-size:1.1rem;color:#fff}
 .timeline p{margin:.25rem 0 0;color:var(--mist)}
 @media (max-width:560px){.timeline li{grid-template-columns:1fr;gap:.25rem}.plate,.text,.intro,.background .glass{padding:1.4rem;border-radius:22px}}
 
+.certs{padding:0 0 4rem}
+.certs .section-title{margin-bottom:1.5rem}
+.cert-grid{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr))}
+.cert{position:relative;display:flex;flex-direction:column;gap:.35rem;min-height:11rem;padding:1.4rem;border-radius:20px;text-decoration:none;overflow:hidden;
+  transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out,border-color .2s}
+.cert::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(18rem circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),transparent 45%);opacity:var(--sheen,0);transition:opacity .25s}
+.cert:hover,.cert:focus-visible{border-color:rgba(200,16,46,.7);color:#fff}
+.cert .issuer{font-size:.9rem;color:var(--mist)}
+.cert strong{font-family:"Big Shoulders",Impact,sans-serif;font-weight:700;font-size:1.65rem;line-height:1.02;color:#fff}
+.cert .date{margin-top:auto;font-size:.9rem;color:var(--mist)}
+.cert-note{color:var(--mist);font-size:.95rem;margin:1rem 0 0}
+@media (prefers-reduced-motion:reduce){.cert{transform:none;transition:none}}
 footer .glass{border-radius:28px;padding:2.25rem 2rem;margin-bottom:3rem}
 footer p{max-width:var(--measure);color:#D6E2E8}
 </style>
@@ -109,7 +127,7 @@ footer p{max-width:var(--measure);color:#D6E2E8}
 <canvas id="sea" aria-hidden="true"></canvas>
 
 <div class="page">
-<header class="hero">
+<header class="hero" data-stop="hero">
   <div class="wrap">
     <div class="top glass">
       <span>MSc Applied AI, OsloMet</span>
@@ -121,13 +139,14 @@ footer p{max-width:var(--measure);color:#D6E2E8}
     </div>
 
     <div class="plate glass">
-      <h1 class="name"><span>Petter</span><span>Kjørrefjord</span><span>Ramstad</span></h1>
+      <h1 class="name" id="name" aria-label="Petter Kjørrefjord Ramstad"><span class="w" aria-hidden="true">Petter</span><span class="w" aria-hidden="true">Kjørrefjord</span><span class="w" aria-hidden="true">Ramstad</span></h1>
+      <span class="name-sub">Applied AI | Generative AI, RAG and Python | AI development and system design</span>
       <p class="pitch">I build AI systems that are safe by default: retrieval with visible sources, agents that ask before they act, local inference and evaluation tooling. Before that I served in the Norwegian Coast Guard as a weapons technician and smoke diver.</p>
       <div class="stripe" aria-hidden="true"></div>
       <p class="avail">Open to part-time roles now, summer internships 2027 and full-time roles from summer 2027. Based in Oslo.</p>
     </div>
 
-    <p class="hint" id="hint">Each buoy on the chart is a project. <b>Drag the sea to turn it</b>, or pick a buoy to jump to the project.</p>
+    <p class="hint" id="hint">Each buoy on the chart is a project. <b>Drag the sea to turn it</b>, click the water to send a sonar ping, or pick a buoy to jump to the project. The chart follows you as you scroll.</p>
     <ul class="buoys" id="buoys" aria-label="Projects">
       <li><a href="#roomstudio" data-id="roomstudio">RoomStudio</a></li>
       <li><a href="#manualai" data-id="manualai">ManualAI</a></li>
@@ -146,7 +165,7 @@ footer p{max-width:var(--measure);color:#D6E2E8}
       <p>Five systems I designed and built on my own, from computer vision to retrieval, agents and a user study. Rotate each model and press its button to see what the project does. Each one has a full case study.</p>
     </div>
 
-    <article class="project" id="roomstudio">
+    <article class="project" id="roomstudio" data-stop="roomstudio">
       <div class="stage glass" data-model="roomstudio">
         <img class="fallback" src="assets/roomstudio.svg" alt="Illustration of a room with a sofa marked by a dashed outline and replaced by a new chair" width="640" height="420">
         <canvas aria-label="Interactive 3D model of roomstudio. Drag to rotate."></canvas>
@@ -171,7 +190,7 @@ footer p{max-width:var(--measure);color:#D6E2E8}
       </div>
     </article>
 
-    <article class="project" id="manualai">
+    <article class="project" id="manualai" data-stop="manualai">
       <div class="stage glass" data-model="manualai">
         <img class="fallback" src="assets/manualai.svg" alt="Illustration of a manual page with two highlighted passages linked to numbered citations in an answer" width="640" height="420">
         <canvas aria-label="Interactive 3D model of manualai. Drag to rotate."></canvas>
@@ -196,7 +215,7 @@ footer p{max-width:var(--measure);color:#D6E2E8}
       </div>
     </article>
 
-    <article class="project" id="rationalizer">
+    <article class="project" id="rationalizer" data-stop="rationalizer">
       <div class="stage glass" data-model="rationalizer">
         <img class="fallback" src="assets/rationalizer.svg" alt="Illustration of a rating scale, three suggested rationales and five bars of nearly equal height" width="640" height="420">
         <canvas aria-label="Interactive 3D model of rationalizer. Drag to rotate."></canvas>
@@ -221,7 +240,7 @@ footer p{max-width:var(--measure);color:#D6E2E8}
       </div>
     </article>
 
-    <article class="project" id="second-brain">
+    <article class="project" id="second-brain" data-stop="second-brain">
       <div class="stage glass" data-model="second-brain">
         <img class="fallback" src="assets/second-brain.svg" alt="Illustration of a task in the middle of a loop between three agents, each with a check mark" width="640" height="420">
         <canvas aria-label="Interactive 3D model of second brain. Drag to rotate."></canvas>
@@ -246,7 +265,7 @@ footer p{max-width:var(--measure);color:#D6E2E8}
       </div>
     </article>
 
-    <article class="project" id="furniture-deal-watcher">
+    <article class="project" id="furniture-deal-watcher" data-stop="furniture-deal-watcher">
       <div class="stage glass" data-model="furniture-deal-watcher">
         <img class="fallback" src="assets/furniture-deal-watcher.svg" alt="Illustration of a sofa with a width ruler and two price tags, the lower price highlighted" width="640" height="420">
         <canvas aria-label="Interactive 3D model of furniture deal watcher. Drag to rotate."></canvas>
@@ -273,21 +292,39 @@ footer p{max-width:var(--measure);color:#D6E2E8}
   </div>
 </section>
 
-<section class="background" aria-labelledby="bg-title">
+<section class="background" aria-labelledby="bg-title" data-stop="after">
   <div class="wrap">
     <div class="glass">
-      <h2 class="section-title" id="bg-title">Background</h2>
+      <h2 class="section-title" id="bg-title">Experience and education</h2>
       <ol class="timeline">
-        <li><span class="when">2021 to 2022</span><div><h3>Norwegian Coast Guard</h3><p>Weapons technician and smoke diver, with shared responsibility for training other smoke divers.</p></div></li>
+        <li><span class="when">2021 to 2022</span><div><h3>Weapons technician and smoke diver, Norwegian Coast Guard</h3><p>Compulsory service on KV Farm, with shared responsibility for training other smoke divers.</p></div></li>
         <li><span class="when">2022 to 2025</span><div><h3>BSc Cognitive Science, University of Bergen</h3><p>Specialisation in information science.</p></div></li>
+        <li><span class="when">2023</span><div><h3>Teaching assistant, University of Bergen</h3><p>Led seminar groups in the programming course INF100 and helped students one to one.</p></div></li>
+        <li><span class="when">2023 to 2025</span><div><h3>Swim coach and team lead, Bergen Vest Svømmeklubb</h3><p>Planned and ran training, and led a group of coaches and children, turning input from parents, swimmers and coaches into one plan.</p></div></li>
+        <li><span class="when">2025</span><div><h3>Technical consultant, Conor Skandinavia</h3><p>Built and maintained price lists, keeping the data accurate, current and easy for customers to read.</p></div></li>
+        <li><span class="when">2025 to now</span><div><h3>Ski instructor and host, SNØ</h3><p>Teaching alpine skiing to children and adults, and first point of contact for Norwegian and international guests.</p></div></li>
         <li><span class="when">2025 to 2027</span><div><h3>MSc Applied Artificial Intelligence, OsloMet</h3><p>Graduating June 2027.</p></div></li>
       </ol>
     </div>
   </div>
 </section>
+
+<section class="certs" aria-labelledby="cert-title" data-stop="after">
+  <div class="wrap">
+    <h2 class="section-title" id="cert-title">Certificates</h2>
+    <ul class="cert-grid">
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">IBM SkillsBuild</span><strong>Build an AI Agent</strong><span class="date">October 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">Anthropic, Claude Academy</span><strong>AI Fluency: Framework and foundations</strong><span class="date">October 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">Anthropic, Claude Academy</span><strong>Building effective human-agent teams</strong><span class="date">October 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">Anthropic, Claude Academy</span><strong>Claude Code 101</strong><span class="date">November 2026</span></a></li>
+      <li><a class="cert glass" href="https://www.linkedin.com/in/petter-kjorrefjord-ramstad/details/certifications/"><span class="issuer">Anthropic, Claude Academy</span><strong>AI capabilities and limitations</strong><span class="date">November 2026</span></a></li>
+    </ul>
+    <p class="cert-note">Open a certificate to see it with its credential on LinkedIn.</p>
+  </div>
+</section>
 </main>
 
-<footer>
+<footer data-stop="after">
   <div class="wrap">
     <div class="glass">
       <h2 class="section-title">Let's talk</h2>
@@ -305,22 +342,46 @@ footer p{max-width:var(--measure);color:#D6E2E8}
 <script type="module">
 import { initSea } from './assets/js/sea.js';
 import { initModels } from './assets/js/models.js';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Name: each letter thickens or thins as the pointer passes over it.
+const name = document.getElementById('name');
+name.querySelectorAll('.w').forEach(w => { w.innerHTML = [...w.textContent].map(c => `<span class="l">${c}</span>`).join(''); });
+const letters = [...name.querySelectorAll('.l')];
+if (!reduce) {
+  const plate = document.querySelector('.plate');
+  plate.addEventListener('pointermove', e => letters.forEach(l => {
+    const r = l.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+    const k = Math.max(0, 1 - d / 220);
+    l.style.fontVariationSettings = `"wght" ${Math.round(800 - k * 640)}`;
+  }));
+  plate.addEventListener('pointerleave', () => letters.forEach(l => (l.style.fontVariationSettings = '')));
+}
+
+// Certificates: glass tiles tilt toward the pointer and catch the light.
+if (!reduce) document.querySelectorAll('.cert').forEach(c => {
+  c.addEventListener('pointermove', e => {
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    c.style.setProperty('--ry', `${(x - .5) * 14}deg`); c.style.setProperty('--rx', `${(.5 - y) * 12}deg`);
+    c.style.setProperty('--mx', `${x * 100}%`); c.style.setProperty('--my', `${y * 100}%`); c.style.setProperty('--sheen', 1);
+  });
+  c.addEventListener('pointerleave', () => { ['--rx','--ry'].forEach(p => c.style.setProperty(p, '0deg')); c.style.setProperty('--sheen', 0); });
+});
+
 const links = [...document.querySelectorAll('#buoys a')];
-// Buoy positions on the chart (0..1 across and down), spread over the open water on the right.
-const spots = { roomstudio:[.66,.32], manualai:[.79,.40], rationalizer:[.68,.60], 'second-brain':[.84,.60], 'furniture-deal-watcher':[.74,.80] };
+// Buoy positions on the chart (0..1 across and down).
+const spots = { roomstudio:[.78,.46], manualai:[.66,.36], rationalizer:[.61,.66], 'second-brain':[.81,.74], 'furniture-deal-watcher':[.69,.94] };
+// Where each buoy floats in the open space beside the intro (fractions of that space).
+const heroAt = { manualai:[.06,.05], roomstudio:[.52,.18], rationalizer:[.14,.42], 'second-brain':[.48,.66], 'furniture-deal-watcher':[.10,.92] };
 const sea = initSea({
   canvas: document.getElementById('sea'),
-  buoys: links.map(a => ({ id: a.dataset.id, u: spots[a.dataset.id][0], v: spots[a.dataset.id][1], label: a })),
-  onSelect: id => document.getElementById(id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+  buoys: links.map(a => ({ id: a.dataset.id, u: spots[a.dataset.id][0], v: spots[a.dataset.id][1], hero: heroAt[a.dataset.id], label: a })),
+  sections: [...document.querySelectorAll('[data-stop]')],
+  avoid: [document.querySelector('.top'), document.querySelector('.plate'), document.getElementById('hint')],
+  onSelect: id => document.getElementById(id).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }),
 });
-if (sea) {
-  document.body.classList.add('has-3d');
-  // Hide buoy labels once the hero scrolls away, so they never float over the projects.
-  const list = document.getElementById('buoys');
-  new IntersectionObserver(([e]) => list.classList.toggle('parked', !e.isIntersecting), { threshold: .25 }).observe(document.querySelector('.hero'));
-} else {
-  document.getElementById('hint').textContent = 'Pick a project to jump to it.';
-}
+if (sea) document.body.classList.add('has-3d');
+else document.getElementById('hint').textContent = 'Pick a project to jump to it.';
 initModels([...document.querySelectorAll('.stage')]);
 </script>
 </body>

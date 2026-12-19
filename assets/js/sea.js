@@ -1,11 +1,11 @@
-// Interactive 3D sea chart: contour-line terrain with a glass buoy for each project.
-// Drag to rotate the chart, hover a buoy to lift it, click it to jump to the project.
+// Full-page 3D sea chart. The camera sails to each project's buoy as you scroll,
+// the water deepens and darkens further down, a lighthouse beam sweeps the chart,
+// contour lines light up under the pointer, and a click sends out a sonar ring.
 import * as THREE from '../vendor/three-bundle.min.js';
-import { OrbitControls, RoomEnvironment } from '../vendor/three-bundle.min.js';
+import { RoomEnvironment } from '../vendor/three-bundle.min.js';
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Small seeded value noise, so the chart looks the same on every visit.
 function makeNoise(seed) {
   let s = seed;
   const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -20,189 +20,243 @@ function makeNoise(seed) {
     return top * (1 - yf) + bot * yf;
   };
 }
-
-export function heightAt(noise, u, v) {
-  // u, v in 0..1 across the chart; layered noise plus a coast rising to the right.
-  let h = 0;
-  h += noise(u * 4, v * 2.2) * 1.0;
-  h += noise(u * 8 + 11, v * 4.4 + 5) * 0.45;
-  h += noise(u * 16 + 3, v * 8.8 + 17) * 0.18;
-  h += Math.pow(Math.max(u - 0.55, 0), 1.5) * 2.2;
-  return h;
+function heightAt(noise, u, v) {
+  let h = noise(u * 4, v * 2.2) + noise(u * 8 + 11, v * 4.4 + 5) * 0.45 + noise(u * 16 + 3, v * 8.8 + 17) * 0.18;
+  return h + Math.pow(Math.max(u - 0.7, 0), 1.5) * 3.2;
 }
 
-export function initSea({ canvas, buoys, onSelect }) {
+const W = 22, D = 12; // chart size in world units
+
+export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  } catch (e) {
-    return null; // no WebGL: the page keeps its static chart background
-  }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); } catch (e) { return null; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x0b2231, 9, 22);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const bg = new THREE.Color();
+  scene.background = bg;
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.add(new THREE.HemisphereLight(0xdde7ec, 0x0f2a3a, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(3, 8, 5); scene.add(sun);
 
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
-  camera.position.set(0, 6.2, 9.5);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
+  const noise = makeNoise(42);
 
-  const controls = new OrbitControls(camera, canvas);
-  controls.enableZoom = false;
-  controls.enablePan = false;
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.06;
-  controls.minPolarAngle = 0.55;
-  controls.maxPolarAngle = 1.2;
-  controls.minAzimuthAngle = -0.9;
-  controls.maxAzimuthAngle = 0.9;
-  controls.autoRotate = !reduceMotion;
-  controls.autoRotateSpeed = 0.25;
-  controls.target.set(0.8, 0, 0);
-
-  // Terrain with contour lines drawn in the shader.
-  const W = 16, D = 8, noise = makeNoise(42);
-  const geo = new THREE.PlaneGeometry(W, D, 220, 110);
+  // ---- terrain ----
+  const geo = new THREE.PlaneGeometry(W, D, 300, 160);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const u = pos.getX(i) / W + 0.5, v = pos.getZ(i) / D + 0.5;
-    pos.setY(i, heightAt(noise, u, v) * 1.1);
-  }
+  for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(noise, pos.getX(i) / W + 0.5, pos.getZ(i) / D + 0.5) * 1.1);
   geo.computeVertexNormals();
-  const terrainMat = new THREE.ShaderMaterial({
-    transparent: true,
-    uniforms: { uTime: { value: 0 }, uFogColor: { value: new THREE.Vector3(0.022,0.06,0.09) } },
+
+  const uniforms = {
+    uTime: { value: 0 }, uDepth: { value: 0 },
+    uMouse: { value: new THREE.Vector3(999, 0, 999) },
+    uRipple: { value: new THREE.Vector4(0, 0, -99, 0) },
+    uBeam: { value: new THREE.Vector3(W * 0.42, 0, -D * 0.1) },
+    uFog: { value: new THREE.Vector3() },
+  };
+  const terrain = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+    uniforms,
     vertexShader: `
-      varying float vH; varying vec3 vN; varying float vDepth;
-      void main(){ vH = position.y; vN = normalMatrix * normal;
-        vec4 mv = modelViewMatrix * vec4(position,1.0); vDepth = -mv.z;
-        gl_Position = projectionMatrix * mv; }`,
+      varying float vH; varying vec3 vN; varying vec3 vW; varying float vDepth;
+      void main(){ vH = position.y; vN = normal; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz;
+        vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `
-      varying float vH; varying vec3 vN; varying float vDepth; uniform float uTime; uniform vec3 uFogColor;
+      varying float vH; varying vec3 vN; varying vec3 vW; varying float vDepth;
+      uniform float uTime; uniform float uDepth; uniform vec3 uMouse; uniform vec4 uRipple; uniform vec3 uBeam; uniform vec3 uFog;
+      float band(float x, float k){ float b = x * k; float f = abs(fract(b) - 0.5); float w = fwidth(b); return smoothstep(0.5 - w * 1.4, 0.5, f); }
       void main(){
-        float bands = vH * 9.0;
-        float f = abs(fract(bands) - 0.5);
-        float w = fwidth(bands);
-        float line = smoothstep(0.5 - w * 1.4, 0.5, f);
-        float bm = vH * 2.25; float wm = fwidth(bm); float major = smoothstep(0.5 - wm * 1.8, 0.5, abs(fract(bm) - 0.5));
-        vec3 water = mix(vec3(0.020,0.055,0.085), vec3(0.040,0.095,0.130), clamp(vH*0.6,0.0,1.0));
+        vec3 shallow = mix(vec3(0.040,0.095,0.130), vec3(0.020,0.040,0.080), uDepth);
+        vec3 deep    = mix(vec3(0.020,0.055,0.085), vec3(0.010,0.018,0.045), uDepth);
+        vec3 lineC   = mix(vec3(0.22,0.34,0.42), vec3(0.18,0.24,0.40), uDepth);
+        vec3 majorC  = mix(vec3(0.45,0.60,0.70), vec3(0.38,0.46,0.66), uDepth);
         float light = 0.55 + 0.45 * max(dot(normalize(vN), normalize(vec3(0.3,1.0,0.4))), 0.0);
-        vec3 col = water * light;
-        col = mix(col, vec3(0.22,0.34,0.42), line * 0.7);
-        col = mix(col, vec3(0.45,0.60,0.70), major * 0.8);
-        float fog = smoothstep(9.0, 21.0, vDepth);
-        gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
+        vec3 col = mix(deep, shallow, clamp(vH * 0.6, 0.0, 1.0)) * light;
+        float line = band(vH, 9.0), major = band(vH, 2.25);
+        float near = 1.0 - smoothstep(0.0, 2.4, distance(vW.xz, uMouse.xz));
+        col = mix(col, lineC * (1.0 + near * 1.6), line * 0.7);
+        col = mix(col, majorC * (1.0 + near * 0.8), major * 0.8);
+        float age = uTime - uRipple.z;
+        if (age > 0.0 && age < 3.0) {
+          float r = age * 3.2; float d = distance(vW.xz, uRipple.xy);
+          float ring = (1.0 - smoothstep(0.0, 0.12, abs(d - r))) * (1.0 - age / 3.0);
+          col += vec3(0.78,0.06,0.18) * ring * 0.9;
+        }
+        vec2 toP = vW.xz - uBeam.xz; float ang = atan(toP.y, toP.x);
+        float sweep = uTime * 0.35; float da = abs(mod(ang - sweep + 3.14159, 6.28318) - 3.14159);
+        float beam = (1.0 - smoothstep(0.0, 0.10, da)) * (1.0 - smoothstep(2.0, 16.0, length(toP)));
+        col += vec3(0.85,0.88,0.80) * beam * (0.05 + 0.10 * uDepth) * (0.6 + line);
+        float fog = smoothstep(10.0, 26.0, vDepth);
+        gl_FragColor = vec4(mix(col, uFog, fog), 1.0);
         #include <colorspace_fragment>
       }`,
-  });
-  terrainMat.extensions = { derivatives: true };
-  const terrain = new THREE.Mesh(geo, terrainMat);
+  }));
   scene.add(terrain);
 
-  // Glass buoys.
-  const glass = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, transmission: 1, roughness: 0.05, thickness: 0.25, ior: 1.3, attenuationColor: new THREE.Color(0xdde7ec), attenuationDistance: 2,
-    metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true,
-  });
-  const coreMat = new THREE.MeshStandardMaterial({ color: 0xc8102e, emissive: 0xc8102e, emissiveIntensity: 0.35 });
-  const poleMat = new THREE.LineBasicMaterial({ color: 0xe8eef0, transparent: true, opacity: 0.45 });
-  scene.add(new THREE.HemisphereLight(0xdde7ec, 0x0f2a3a, 1.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(3, 8, 5); scene.add(sun);
+  // ---- drifting particles, more visible deeper down ----
+  const N = 900, pgeo = new THREE.BufferGeometry(), pp = new Float32Array(N * 3), speed = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pp[i * 3] = (Math.random() - 0.5) * W; pp[i * 3 + 1] = Math.random() * 6; pp[i * 3 + 2] = (Math.random() - 0.5) * D; speed[i] = 0.05 + Math.random() * 0.12; }
+  pgeo.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+  const pmat = new THREE.PointsMaterial({ color: 0xb9d4e0, size: 0.035, transparent: true, opacity: 0, depthWrite: false });
+  scene.add(new THREE.Points(pgeo, pmat));
 
+  // ---- buoys ----
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.05, thickness: 0.25, ior: 1.3, clearcoat: 1, transparent: true });
+  const poleMat = new THREE.LineBasicMaterial({ color: 0xe8eef0, transparent: true, opacity: 0.45 });
   const buoyObjs = buoys.map(b => {
     const g = new THREE.Group();
-    const x = (b.u - 0.5) * W, z = (b.v - 0.5) * D;
     const ground = heightAt(noise, b.u, b.v) * 1.1;
-    const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.2, 48, 32), glass);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), coreMat);
-    sphere.add(core);
-    const baseY = ground + 0.75;
-    sphere.position.y = baseY;
-    const poleGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, ground, 0), new THREE.Vector3(0, baseY, 0)]);
-    g.add(new THREE.Line(poleGeo, poleMat), sphere);
-    g.position.set(x, 0, z);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), new THREE.MeshStandardMaterial({ color: 0xc8102e, emissive: 0xc8102e, emissiveIntensity: 0.35 }));
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.2, 48, 32), glass); sphere.add(core);
+    const baseY = ground + 0.75; sphere.position.y = baseY;
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.34, 48), new THREE.MeshBasicMaterial({ color: 0xc8102e, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+    halo.rotation.x = -Math.PI / 2; halo.position.y = ground + 0.02;
+    const pole = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, ground, 0), new THREE.Vector3(0, baseY, 0)]), poleMat);
+    g.add(pole, sphere, halo);
+    g.position.set((b.u - 0.5) * W, 0, (b.v - 0.5) * D);
     scene.add(g);
-    return { ...b, group: g, sphere, baseY, lift: 0, target: 0, phase: Math.random() * 6 };
+    return { ...b, group: g, pole, sphere, core, halo, baseY, home: g.position.clone(), lift: 0, target: 0, focus: 0, show: 1, phase: Math.random() * 6 };
   });
 
-  // Hover and click with a raycaster.
+  // ---- camera stops: hero overview, one per project, and a high view for the rest ----
+  const cluster = new THREE.Vector3();
+  buoyObjs.forEach(b => cluster.add(b.group.position)); cluster.divideScalar(buoyObjs.length);
+  const stops = { hero: { target: new THREE.Vector3(2.6, 0, 1.2), offset: new THREE.Vector3(-1.2, 6.4, 9.4), depth: 0 } };
+  buoyObjs.forEach((b, i) => { stops[b.id] = { target: b.group.position.clone().setY(0.8), offset: new THREE.Vector3(-3.4 + i * 0.4, 3.0, 5.0), depth: 0.25 + i * 0.1, buoy: b }; });
+  stops.after = { target: new THREE.Vector3(W * 0.2, 0, 0), offset: new THREE.Vector3(-6, 9, 7), depth: 0.9 };
+  let current = 'hero';
+  const heroPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.4), hp = new THREE.Vector3();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && stops[e.target.dataset.stop]) current = e.target.dataset.stop; }), { rootMargin: '-45% 0px -45% 0px' });
+  sections.forEach(s => io.observe(s));
+
+  const camTarget = stops.hero.target.clone(), camOffset = stops.hero.offset.clone();
+  let depth = 0;
+
+  // ---- pointer: drag to turn the chart, hover to light lines and lift buoys, click for sonar ----
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  let hovered = null, downAt = null;
-  const pick = e => {
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(buoyObjs.map(b => b.sphere), false)[0];
-    return hit ? buoyObjs.find(b => b.sphere === hit.object) : null;
-  };
-  canvas.addEventListener('pointermove', e => {
-    const b = pick(e);
-    if (b !== hovered) {
-      if (hovered) { hovered.target = 0; hovered.label.classList.remove('is-hot'); }
-      hovered = b;
-      if (b) { b.target = 1; b.label.classList.add('is-hot'); }
-      canvas.style.cursor = b ? 'pointer' : 'grab';
-    }
+  let yaw = 0, pitch = 0, dragging = null, hovered = null, clickAt = null;
+  const setNdc = e => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
+  const pickBuoy = () => { const h = ray.intersectObjects(buoyObjs.filter(b => b.sphere.visible).map(b => b.sphere), false)[0]; return h ? buoyObjs.find(b => b.sphere === h.object) : null; };
+  const hoverOn = b => { if (b === hovered) return; if (hovered) { hovered.target = 0; hovered.label.classList.remove('is-hot'); } hovered = b; if (b) { b.target = 1; b.label.classList.add('is-hot'); } };
+  addEventListener('pointermove', e => {
+    if (e.target !== canvas && !dragging) { uniforms.uMouse.value.set(999, 0, 999); return; }
+    setNdc(e);
+    const hit = ray.intersectObject(terrain, false)[0];
+    if (hit) uniforms.uMouse.value.copy(hit.point);
+    if (dragging) { yaw = Math.max(-0.7, Math.min(0.7, dragging.yaw + (e.clientX - dragging.x) * 0.004)); pitch = Math.max(-0.25, Math.min(0.35, dragging.pitch + (e.clientY - dragging.y) * 0.002)); return; }
+    const b = pickBuoy(); hoverOn(b); canvas.style.cursor = b ? 'pointer' : 'grab';
   });
-  canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; controls.autoRotate = false; });
+  canvas.addEventListener('pointerdown', e => { dragging = { x: e.clientX, y: e.clientY, yaw, pitch }; clickAt = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointerup', e => {
-    if (!downAt) return;
-    const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
-    downAt = null;
-    if (moved < 6) { const b = pick(e); if (b) onSelect(b.id); }
+    dragging = null;
+    if (!clickAt || Math.hypot(e.clientX - clickAt[0], e.clientY - clickAt[1]) > 6) return;
+    setNdc(e);
+    const b = pickBuoy();
+    if (b) return onSelect(b.id);
+    const hit = ray.intersectObject(terrain, false)[0];
+    if (hit) uniforms.uRipple.value.set(hit.point.x, hit.point.z, uniforms.uTime.value, 1);
   });
-  // Labels are real links too, so keyboard and screen-reader users get the same jump.
   buoyObjs.forEach(b => {
-    b.label.addEventListener('mouseenter', () => { b.target = 1; });
-    b.label.addEventListener('mouseleave', () => { if (hovered !== b) b.target = 0; });
-    b.label.addEventListener('focus', () => { b.target = 1; });
-    b.label.addEventListener('blur', () => { b.target = 0; });
+    b.label.addEventListener('mouseenter', () => hoverOn(b));
+    b.label.addEventListener('mouseleave', () => hoverOn(null));
+    b.label.addEventListener('focus', () => hoverOn(b));
+    b.label.addEventListener('blur', () => hoverOn(null));
   });
 
+  let narrow = false;
   const resize = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    const narrow = w < 760;
-    document.body.classList.toggle('narrow', narrow);
-    camera.fov = narrow ? 50 : 38;
-    controls.target.set(narrow ? 3.2 : 0.8, 0, 0);
-    camera.updateProjectionMatrix();
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    narrow = w < 760; document.body.classList.toggle('narrow', narrow);
+    camera.fov = narrow ? 55 : 38; camera.updateProjectionMatrix();
   };
   addEventListener('resize', resize); resize();
 
-  // The camera sinks toward the water as you scroll down the page.
-  let scrollT = 0;
-  addEventListener('scroll', () => { scrollT = Math.min(scrollY / innerHeight, 3); }, { passive: true });
-
-  const v = new THREE.Vector3(), t0 = performance.now();
+  const palette = [new THREE.Color(0x0b2231), new THREE.Color(0x050d1c)];
+  const v = new THREE.Vector3(), tmp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), t0 = performance.now();
   let running = true;
   document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) loop(); });
+
   function loop() {
     if (!running) return;
     const t = (performance.now() - t0) / 1000;
-    terrain.position.y = -scrollT * 0.35;
+    uniforms.uTime.value = reduceMotion ? 0.0001 * t : t;
+    const stop = stops[current] || stops.hero;
+    const k = reduceMotion ? 1 : 0.035;
+    camTarget.lerp(stop.target, k); camOffset.lerp(stop.offset, k);
+    depth += (stop.depth - depth) * k; uniforms.uDepth.value = depth;
+    if (!dragging) { yaw *= 0.97; pitch *= 0.97; }
+    const drift = reduceMotion ? 0 : Math.sin(t * 0.12) * 0.12;
+    tmp.copy(camOffset).applyAxisAngle(up, yaw + drift);
+    tmp.y += pitch * 6;
+    camera.position.copy(camTarget).add(tmp);
+    camera.lookAt(camTarget);
+
+    bg.copy(palette[0]).lerp(palette[1], depth);
+    uniforms.uFog.value.set(bg.r, bg.g, bg.b);
+    pmat.opacity = 0.15 + depth * 0.55;
+    if (!reduceMotion) { for (let i = 0; i < N; i++) { pp[i * 3 + 1] += speed[i] * 0.01; if (pp[i * 3 + 1] > 6) pp[i * 3 + 1] = 0; } pgeo.attributes.position.needsUpdate = true; }
+
+    const inHero = current === 'hero';
+    const r = canvas.getBoundingClientRect();
+
+    const blocks = avoid.map(el => el.getBoundingClientRect());
+    // In the hero, the buoys float into the open water right of the intro panel, so they
+    // never sit under the menu bar or the panel on any screen size. They return home after.
+    const bar = blocks[0], plateBox = blocks[1];
+    const free = plateBox && !narrow ? { l: plateBox.right + 40, r: r.width - 40, t: bar.bottom + 50, b: Math.min(r.height, plateBox.bottom + 40) - 40 } : null;
     buoyObjs.forEach(b => {
-      b.lift += (b.target - b.lift) * 0.12;
+      let goal = b.home;
+      if (inHero && free && b.hero && free.r - free.l > 160) {
+        ndc.set(((free.l + b.hero[0] * (free.r - free.l)) / r.width) * 2 - 1, -(((free.t + b.hero[1] * (free.b - free.t)) / r.height) * 2 - 1));
+        ray.setFromCamera(ndc, camera);
+        // Aim the glass ball itself at that point: find where the ray meets ball height, twice.
+        let h = 1.4, ok = false;
+        for (let k = 0; k < 3; k++) {
+          heroPlane.constant = -h;
+          if (!ray.ray.intersectPlane(heroPlane, hp)) break;
+          ok = true;
+          h = heightAt(noise, Math.min(1, Math.max(0, hp.x / W + 0.5)), Math.min(1, Math.max(0, hp.z / D + 0.5))) * 1.1 + 0.75;
+        }
+        if (ok) { hp.y = 0; goal = hp; }
+      }
+      if (b.group.position.distanceToSquared(goal) > 1e-6) {
+        b.group.position.lerp(goal, reduceMotion ? 1 : 0.1);
+        const u = b.group.position.x / W + 0.5, w = b.group.position.z / D + 0.5;
+        const ground = heightAt(noise, Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, w))) * 1.1;
+        b.baseY = ground + 0.75; b.halo.position.y = ground + 0.02;
+        const pa = b.pole.geometry.attributes.position; pa.setY(0, ground); pa.setY(1, b.baseY); pa.needsUpdate = true;
+      }
+    });
+    buoyObjs.forEach(b => {
+      const focused = stop.buoy === b;
+      b.focus += ((focused ? 1 : 0) - b.focus) * 0.08;
+      b.lift += (Math.max(b.target, b.focus) - b.lift) * 0.12;
       const bob = reduceMotion ? 0 : Math.sin(t * 1.3 + b.phase) * 0.05;
       b.sphere.position.y = b.baseY + bob + b.lift * 0.45;
-      const away = Math.min(Math.max((scrollT - 0.35) / 0.4, 0), 1);
-      b.sphere.scale.setScalar((1 + b.lift * 0.3) * (1 - away) + 0.0001);
-      b.group.children[0].visible = away < 0.99;
-      b.group.position.y = terrain.position.y;
-      // Pin the HTML label next to the buoy on screen (wide screens only).
-      if (document.body.classList.contains('narrow')) { b.label.style.transform = ''; b.label.style.opacity = ''; return; }
+      b.show += ((inHero || focused ? 1 : 0) - b.show) * 0.08;
+      b.sphere.scale.setScalar((1 + b.lift * 0.35) * b.show + 0.0001);
+      b.group.children[0].visible = b.show > 0.05;
+      b.core.material.emissiveIntensity = 0.35 + b.lift * 1.2;
+      b.halo.material.opacity = b.focus * (0.5 + 0.4 * Math.sin(t * 3));
+      b.halo.scale.setScalar(1 + b.focus * (0.5 + 0.5 * ((t * 0.8) % 1)));
+      b.sphere.visible = true;
+      if (narrow) { b.label.style.opacity = ''; b.label.style.transform = ''; return; }
+      if (!inHero) { b.label.style.opacity = 0; return; }
+      // Labels sit next to their buoy but never on the menu bar or the intro panel.
       b.sphere.getWorldPosition(v); v.project(camera);
-      const r = canvas.getBoundingClientRect();
       const x = (v.x * 0.5 + 0.5) * r.width, y = (-v.y * 0.5 + 0.5) * r.height;
-      const lx = Math.min(x + 18, r.width - b.label.offsetWidth - 12);
-      b.label.style.transform = `translate(${lx}px, ${y - 12}px)`;
-      b.label.style.opacity = v.z < 1 && y > 40 && y < r.height - 20 ? 1 : 0;
+      const covered = blocks.some(q => x > q.left - 14 && x < q.right + 14 && y > q.top - 14 && y < q.bottom + 14);
+      b.sphere.visible = !covered;
+      const lw = b.label.offsetWidth, lh = b.label.offsetHeight;
+      let lx = x + 18; if (lx + lw > r.width - 12) lx = x - 18 - lw;
+      const ly = y - lh / 2;
+      const clash = blocks.some(q => lx < q.right + 8 && lx + lw > q.left - 8 && ly < q.bottom + 8 && ly + lh > q.top - 8);
+      b.label.style.transform = `translate(${lx}px, ${ly}px)`;
+      b.label.style.opacity = !covered && !clash && v.z < 1 ? 1 : 0;
     });
-    controls.update();
     renderer.render(scene, camera);
     requestAnimationFrame(loop);
   }

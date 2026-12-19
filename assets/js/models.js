@@ -232,6 +232,11 @@ export function initModels(stages) {
     canvas.addEventListener('pointerdown', () => (controls.autoRotate = false));
     const stage = { visible: false };
     el._stage = stage; io.observe(el);
+    // Play each model once by itself the first time it is mostly on screen.
+    if (!reduceMotion) {
+      const auto = new IntersectionObserver(([e]) => { if (e.isIntersecting) { auto.disconnect(); setTimeout(() => btn.click(), 400); } }, { threshold: 0.6 });
+      auto.observe(el);
+    }
     const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     new ResizeObserver(resize).observe(canvas); resize();
     el.classList.add('is-live');
