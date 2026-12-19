@@ -18,7 +18,7 @@
   --accent:#6E9BFF; --accent-rgb:110,155,255; --accent-ink:#0A1640;
   --mark:#2EE6A0; --mark-rgb:46,230,160; --mark-deep:#128A5E; --mark-ink:#03281A;
   --link:#5FAFDD; --link-rgb:95,175,221;
-  --glass:rgba(12,36,50,.55); --glass-strong:rgba(232,238,240,.10); --edge:rgba(255,255,255,.16);
+  --glass:rgba(12,36,50,.34); --glass-strong:rgba(232,238,240,.10); --edge:rgba(255,255,255,.16);
   --measure:36rem;
 }
 *{box-sizing:border-box}
@@ -38,9 +38,20 @@ a:hover{color:#fff}
 .page{position:relative;z-index:1;pointer-events:none}
 .page a,.page button,.glass,.page nav,.page footer{pointer-events:auto}
 
-.glass{background:var(--glass);border:1px solid var(--edge);
-  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 60px -30px rgba(0,0,0,.6)}
+.glass{position:relative;isolation:isolate;
+  background:linear-gradient(140deg,rgba(255,255,255,.11),rgba(255,255,255,.025) 38%,rgba(255,255,255,0) 60%,rgba(var(--link-rgb),.05)),var(--glass);
+  border:1px solid rgba(255,255,255,.10);
+  -webkit-backdrop-filter:blur(24px) saturate(185%) brightness(1.04);backdrop-filter:blur(24px) saturate(185%) brightness(1.04);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 1px 0 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(255,255,255,.05),
+    inset 0 0 50px rgba(255,255,255,.035),0 30px 70px -34px rgba(0,0,0,.7)}
+/* Glass rim: a thin edge that catches light at the top left and fades round the panel. */
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(150deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 30%,rgba(255,255,255,0) 55%,rgba(var(--link-rgb),.35) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* Shine that follows the pointer across a panel. */
+.glass:not(.cert)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  background:radial-gradient(26rem circle at var(--gx,30%) var(--gy,-20%),rgba(255,255,255,.075),transparent 55%);
+  opacity:var(--gs,0);transition:opacity .4s}
 
 /* Hero */
 .hero .wrap{min-height:100vh;display:flex;flex-direction:column;justify-content:space-between;padding-top:1.5rem;padding-bottom:2rem}
@@ -87,7 +98,7 @@ body:not(.has-3d) .buoys,.narrow .buoys{display:flex;flex-wrap:wrap;gap:.6rem;ma
 .stage.is-live canvas{display:block}.stage.is-live .fallback{display:none}
 .stage-ui{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem;padding:1rem 1.25rem;border-top:1px solid var(--edge);background:rgba(8,26,37,.35)}
 .stage:not(.is-live) .stage-ui{display:none}
-.play{font:inherit;font-weight:700;color:var(--accent-ink);background:var(--accent);border:0;border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
+.play{font:inherit;font-weight:700;color:var(--accent-ink);background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),var(--accent);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 22px -10px rgba(var(--accent-rgb),.7);border-radius:999px;padding:.6rem 1.15rem;cursor:pointer}
 .play:hover{background:#a50d26}.play:disabled{opacity:.6;cursor:progress}
 .status{margin:0;font-size:.95rem;color:#D6E2E8;flex:1 1 14rem;min-height:1.5em}
 .text{border-radius:28px;padding:2rem}
@@ -98,7 +109,9 @@ body:not(.has-3d) .buoys,.narrow .buoys{display:flex;flex-wrap:wrap;gap:.6rem;ma
 .text li{margin:.3rem 0}.text li::marker{color:var(--accent)}
 .stack{font-size:.95rem;color:var(--mist)}
 .links{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
-.btn{display:inline-block;padding:.65rem 1.15rem;border-radius:12px;border:1px solid var(--edge);font-weight:700;text-decoration:none;background:var(--glass-strong)}
+.btn{display:inline-block;padding:.65rem 1.15rem;border-radius:12px;border:1px solid rgba(255,255,255,.18);font-weight:700;text-decoration:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 20px -12px rgba(0,0,0,.6)}
 .btn.primary{background:#fff;color:var(--sea);border-color:#fff}
 .btn:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .private{font-size:.95rem;color:var(--mist);align-self:center}
@@ -367,8 +380,8 @@ footer p{max-width:var(--measure);color:#D6E2E8}
 </div>
 
 <script type="module">
-import { initSea } from './assets/js/sea.js?v=15';
-import { initModels } from './assets/js/models.js?v=15';
+import { initSea } from './assets/js/sea.js?v=16';
+import { initModels } from './assets/js/models.js?v=16';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Name: each letter thickens or thins as the pointer passes over it.
@@ -409,6 +422,19 @@ if (!reduce) {
   plate.addEventListener('pointerleave', () => { px = py = -1e4; kick(); });
   addEventListener('resize', () => { centres = []; });
   document.fonts && document.fonts.ready.then(() => { centres = []; });
+}
+
+// Glass panels: a soft shine follows the pointer.
+if (!reduce) {
+  let lastGlass = null;
+  addEventListener('pointermove', e => {
+    const g = e.target.closest && e.target.closest('.glass:not(.cert)');
+    if (lastGlass && lastGlass !== g) lastGlass.style.setProperty('--gs', 0);
+    lastGlass = g;
+    if (!g) return;
+    const r = g.getBoundingClientRect();
+    g.style.setProperty('--gx', `${e.clientX - r.left}px`); g.style.setProperty('--gy', `${e.clientY - r.top}px`); g.style.setProperty('--gs', 1);
+  }, { passive: true });
 }
 
 // Certificates: glass tiles tilt toward the pointer and catch the light.
