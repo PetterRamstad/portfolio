@@ -124,7 +124,7 @@ const builders = {
       group: g, label: () => (ran ? 'Run it again' : 'Run the comparison'),
       async play(say) {
         if (ran) await this.reset(() => {});
-        say('Five versions of the assistant: the full design (red) and four with one part removed.');
+        say('Five versions of the assistant: the full design (the coloured bar) and four with one part removed.');
         await tween(1200, t => bars.forEach((b, i) => { b.scale.y = Math.max(0.01, finals[i] * t); b.position.y = b.scale.y / 2; }));
         line.visible = true; line.position.y = finals[0];
         say('15 adults, 75 trials: people gave a rationale in 73. No version differed reliably from the full design.');

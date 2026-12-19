@@ -126,7 +126,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   const pmat = new THREE.PointsMaterial({ color: 0xb9d4e0, size: 0.035, transparent: true, opacity: 0, depthWrite: false });
   scene.add(new THREE.Points(pgeo, pmat));
 
-  // ---- buoys: small red lateral marks with a can topmark and a slow flashing light ----
+  // ---- buoys: small lateral marks in the theme colour with a can topmark and a slow flashing light ----
   // Buoy paint: the deep shade of the theme colour, lit from inside by the bright shade, so it stays vivid under the scene lights.
   const redPaint = new THREE.MeshStandardMaterial({ color: themeColor('--mark-deep', '#128A5E'), roughness: 0.5, envMapIntensity: 0.2, toneMapped: false });
   const whitePaint = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.6 });
@@ -138,7 +138,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); const mr = (css.getPropertyValue('--mark-rgb') || '46,230,160').trim(); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, `rgba(${mr},.55)`); g.addColorStop(1, `rgba(${mr},0)`);
     x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
   })();
-  // Shared shapes: a flared float, a tapered red body with one white band, a mast, a can topmark.
+  // Shared shapes: a flared float, a tapered body with one white band, a mast, a can topmark.
   const floatGeo = new THREE.CylinderGeometry(0.13, 0.15, 0.05, 32);
   const bodyGeo = new THREE.CylinderGeometry(0.085, 0.125, 0.28, 32);
   const bandGeo = new THREE.CylinderGeometry(0.098, 0.106, 0.04, 32);
