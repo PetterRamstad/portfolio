@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420"><rect width="640" height="420" fill="#DDE7EC"/>
+<g stroke="#0F2A3A" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M60 60 L300 150 L580 60 L580 300 L300 390 L60 300 Z" fill="#F4F8FA"/>
+<path d="M60 60 L60 300 L300 390 L580 300 M300 150 L300 390" />
+<path d="M300 150 L300 390" stroke-opacity=".0"/>
+<path d="M60 300 L300 210 L580 300" stroke="#9BB4C1" stroke-width="2"/>
+<path d="M300 150 L300 210" stroke="#9BB4C1" stroke-width="2"/>
+<rect x="380" y="110" width="110" height="80" fill="#FFFFFF" transform="skewY(-18) translate(0 140)"/>
+<path d="M140 300 l110 40 l0 -36 q0 -20 -20 -26 l-80 -30 q-14 -4 -14 10 z" fill="#B9CCD6"/>
+<path d="M140 300 l0 -36 M250 340 l0 -10"/>
+</g>
+<path d="M120 240 l150 56 l0 62 l-150 -56 z" fill="none" stroke="#C8102E" stroke-width="3" stroke-dasharray="8 7"/>
+<g stroke="#0F2A3A" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M400 300 l70 -24 l0 -34 q0 -14 -14 -10 l-42 14 q-14 4 -14 18 z" fill="#FFFFFF" stroke="#C8102E"/></g>
+<path d="M272 300 C 320 280, 350 270, 392 286" stroke="#C8102E" stroke-width="3" fill="none"/>
+<path d="M380 280 l14 7 l-11 10" stroke="#C8102E" stroke-width="3" fill="none"/>
+</svg>
