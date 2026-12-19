@@ -3,14 +3,14 @@
 <rect x="70" y="50" width="230" height="320" rx="6" fill="#F4F8FA"/>
 <path d="M100 95h170M100 120h150M100 145h165M100 195h170M100 220h120M100 270h160M100 295h170M100 320h100" stroke-width="5" stroke="#9BB4C1"/>
 </g>
-<rect x="92" y="133" width="185" height="24" fill="#C8102E" fill-opacity=".18"/><rect x="92" y="258" width="185" height="24" fill="#C8102E" fill-opacity=".18"/>
+<rect x="92" y="133" width="185" height="24" fill="#E28DC3" fill-opacity=".18"/><rect x="92" y="258" width="185" height="24" fill="#E28DC3" fill-opacity=".18"/>
 <g stroke="#0F2A3A" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">
 <rect x="370" y="120" width="210" height="180" rx="10" fill="#FFFFFF"/>
 <path d="M395 160h150M395 185h120M395 210h140" stroke-width="5" stroke="#9BB4C1"/>
 </g>
 <g font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#FFFFFF">
-<rect x="395" y="240" width="34" height="30" rx="4" fill="#C8102E"/><text x="404" y="262">1</text>
-<rect x="440" y="240" width="34" height="30" rx="4" fill="#C8102E"/><text x="449" y="262">2</text></g>
-<path d="M280 145 C 330 145, 340 255, 410 255" stroke="#C8102E" stroke-width="2.5" fill="none" stroke-dasharray="6 6"/>
-<path d="M280 270 C 340 290, 400 290, 455 272" stroke="#C8102E" stroke-width="2.5" fill="none" stroke-dasharray="6 6"/>
+<rect x="395" y="240" width="34" height="30" rx="4" fill="#E28DC3"/><text x="404" y="262">1</text>
+<rect x="440" y="240" width="34" height="30" rx="4" fill="#E28DC3"/><text x="449" y="262">2</text></g>
+<path d="M280 145 C 330 145, 340 255, 410 255" stroke="#E28DC3" stroke-width="2.5" fill="none" stroke-dasharray="6 6"/>
+<path d="M280 270 C 340 290, 400 290, 455 272" stroke="#E28DC3" stroke-width="2.5" fill="none" stroke-dasharray="6 6"/>
 </svg>

@@ -50,7 +50,12 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   for (let i = 0; i < pos.count; i++) pos.setY(i, heightAt(noise, pos.getX(i) / W + 0.5, pos.getZ(i) / D + 0.5) * 1.1);
   geo.computeVertexNormals();
 
+  // Colours come from the page's theme variables, so the 3D scene always matches the page.
+  const css = getComputedStyle(document.documentElement);
+  const themeColor = (name, fallback) => new THREE.Color((css.getPropertyValue(name) || fallback).trim());
+  const markC = themeColor('--mark', '#E28DC3'), linkC = themeColor('--link', '#5FAFDD');
   const uniforms = {
+    uRing: { value: new THREE.Vector3(linkC.r, linkC.g, linkC.b) },
     uTime: { value: 0 }, uDepth: { value: 0 },
     uMouse: { value: new THREE.Vector3(999, 0, 999) },
     uRipple: { value: new THREE.Vector4(0, 0, -99, 0) },
@@ -69,7 +74,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
         vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `
       varying float vH; varying vec3 vN; varying vec3 vW; varying float vDepth;
-      uniform float uTime; uniform float uDepth; uniform vec3 uMouse; uniform vec4 uRipple; uniform vec3 uBeam; uniform vec3 uFog; uniform vec3 uTrail[8]; uniform vec3 uPulse;
+      uniform float uTime; uniform float uDepth; uniform vec3 uMouse; uniform vec4 uRipple; uniform vec3 uBeam; uniform vec3 uFog; uniform vec3 uTrail[8]; uniform vec3 uPulse; uniform vec3 uRing;
       float band(float x, float k){ float b = x * k; float f = abs(fract(b) - 0.5); float w = fwidth(b); return smoothstep(0.5 - w * 1.4, 0.5, f); }
       void main(){
         vec3 shallow = mix(vec3(0.040,0.095,0.130), vec3(0.020,0.040,0.080), uDepth);
@@ -95,7 +100,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
         if (age > 0.0 && age < 3.0) {
           float r = age * 3.2; float d = distance(vW.xz, uRipple.xy);
           float ring = (1.0 - smoothstep(0.0, 0.12, abs(d - r))) * (1.0 - age / 3.0);
-          col += vec3(0.78,0.06,0.18) * ring * 0.9;
+          col += uRing * ring * 0.9;
         }
         float pa = uTime - uPulse.z;
         if (pa > 0.0 && pa < 4.5) {
@@ -122,14 +127,14 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   scene.add(new THREE.Points(pgeo, pmat));
 
   // ---- buoys: small red lateral marks with a can topmark and a slow flashing light ----
-  const redPaint = new THREE.MeshPhysicalMaterial({ color: 0xb3122c, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 });
+  const redPaint = new THREE.MeshPhysicalMaterial({ color: markC.clone().lerp(themeColor('--mark-deep', '#9C4C80'), 0.65), roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 });
   const whitePaint = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.6 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x2a3640, roughness: 0.5, metalness: 0.6 });
   const poleMat = new THREE.LineBasicMaterial({ color: 0xe8eef0, transparent: true, opacity: 0.35 });
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const glowTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,120,120,1)'); g.addColorStop(0.3, 'rgba(255,40,60,.45)'); g.addColorStop(1, 'rgba(255,0,40,0)');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); const mr = (css.getPropertyValue('--mark-rgb') || '226,141,195').trim(); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, `rgba(${mr},.55)`); g.addColorStop(1, `rgba(${mr},0)`);
     x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
   })();
   // Shared shapes: a flared float, a tapered red body with one white band, a mast, a can topmark.
@@ -148,13 +153,13 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     const band = new THREE.Mesh(bandGeo, whitePaint); band.position.y = 0.2;
     const mast = new THREE.Mesh(mastGeo, metal); mast.position.y = 0.4;
     const top = new THREE.Mesh(topGeo, redPaint); top.position.y = 0.5;
-    const core = new THREE.Mesh(lampGeo, new THREE.MeshStandardMaterial({ color: 0xff3048, emissive: 0xff2040, emissiveIntensity: 0.3 }));
+    const core = new THREE.Mesh(lampGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: markC, emissiveIntensity: 0.3 }));
     core.position.y = 0.57;
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
     glow.scale.setScalar(0.42); glow.position.y = 0.57;
     sphere.add(fl, body, band, mast, top, core, glow);
     const baseY = ground + 0.5; sphere.position.y = baseY;
-    const halo = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.34, 48), new THREE.MeshBasicMaterial({ color: 0xc8102e, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.34, 48), new THREE.MeshBasicMaterial({ color: markC, transparent: true, opacity: 0, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.y = ground + 0.02;
     const pole = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, ground, 0), new THREE.Vector3(0, baseY, 0)]), poleMat);
     // An invisible, still column around the buoy is what the pointer hits, so the mark can
