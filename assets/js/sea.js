@@ -132,7 +132,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   buoyObjs.forEach((b, i) => { stops[b.id] = { target: b.group.position.clone().setY(0.8), offset: new THREE.Vector3(-3.4 + i * 0.4, 3.0, 5.0), depth: 0.25 + i * 0.1, buoy: b }; });
   stops.after = { target: new THREE.Vector3(W * 0.2, 0, 0), offset: new THREE.Vector3(-6, 9, 7), depth: 0.9 };
   let current = 'hero';
-  const heroPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1.4), hp = new THREE.Vector3();
+  const probe = camera.clone(), pv = new THREE.Vector3(), frame = { zoom: 1, x: 0, y: 0 };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && stops[e.target.dataset.stop]) current = e.target.dataset.stop; }), { rootMargin: '-45% 0px -45% 0px' });
   sections.forEach(s => io.observe(s));
 
@@ -208,34 +208,31 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     const r = canvas.getBoundingClientRect();
 
     const blocks = avoid.map(el => el.getBoundingClientRect());
-    // In the hero, the buoys float into the open water right of the intro panel, so they
-    // never sit under the menu bar or the panel on any screen size. They return home after.
+    // In the hero, the camera (not the buoys) frames the chart so every buoy and its label
+    // lands in the open water right of the intro panel. Buoys never leave their map spot.
     const bar = blocks[0], plateBox = blocks[1];
-    const free = plateBox && !narrow ? { l: plateBox.right + 40, r: r.width - 40, t: bar.bottom + 50, b: Math.min(r.height, plateBox.bottom + 40) - 40 } : null;
-    buoyObjs.forEach(b => {
-      let goal = b.home;
-      if (inHero && free && b.hero && free.r - free.l > 160) {
-        ndc.set(((free.l + b.hero[0] * (free.r - free.l)) / r.width) * 2 - 1, -(((free.t + b.hero[1] * (free.b - free.t)) / r.height) * 2 - 1));
-        ray.setFromCamera(ndc, camera);
-        // Aim the glass ball itself at that point: find where the ray meets ball height, twice.
-        let h = 1.4, ok = false;
-        for (let k = 0; k < 3; k++) {
-          heroPlane.constant = -h;
-          if (!ray.ray.intersectPlane(heroPlane, hp)) break;
-          ok = true;
-          h = heightAt(noise, Math.min(1, Math.max(0, hp.x / W + 0.5)), Math.min(1, Math.max(0, hp.z / D + 0.5))) * 1.1 + 0.75;
-        }
-        if (ok) { hp.y = 0; goal = hp; }
+    let wantZoom = 1, wantX = 0, wantY = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    if (inHero && !narrow && plateBox && plateBox.bottom > 0) {
+      probe.position.copy(camera.position); probe.quaternion.copy(camera.quaternion);
+      probe.aspect = camera.aspect; probe.fov = camera.fov; probe.updateProjectionMatrix(); probe.updateMatrixWorld(true);
+      buoyObjs.forEach(b => {
+        pv.set(b.group.position.x, b.baseY, b.group.position.z).project(probe);
+        const sx = (pv.x * 0.5 + 0.5) * r.width, sy = (-pv.y * 0.5 + 0.5) * r.height;
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      });
+      const f = { l: plateBox.right + 70, r: r.width - 210, t: bar.bottom + 50, b: Math.min(r.height, plateBox.bottom) - 30 };
+      if (f.r - f.l > 60 && f.b - f.t > 60) {
+        wantZoom = Math.min(1.6, (f.r - f.l) / Math.max(1, x1 - x0), (f.b - f.t) / Math.max(1, y1 - y0));
+        const cx = r.width / 2, cy = r.height / 2;
+        wantX = (f.l + f.r) / 2 - (cx + ((x0 + x1) / 2 - cx) * wantZoom);
+        wantY = (f.t + f.b) / 2 - (cy + ((y0 + y1) / 2 - cy) * wantZoom);
       }
-      if (b.group.position.distanceToSquared(goal) > 1e-6) {
-        b.group.position.lerp(goal, reduceMotion ? 1 : 0.1);
-        const u = b.group.position.x / W + 0.5, w = b.group.position.z / D + 0.5;
-        const ground = heightAt(noise, Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, w))) * 1.1;
-        b.baseY = ground + 0.75; b.halo.position.y = ground + 0.02;
-        const pa = b.pole.geometry.attributes.position; pa.setY(0, ground); pa.setY(1, b.baseY); pa.needsUpdate = true;
-        b.hit.scale.y = b.baseY + 0.9 - ground; b.hit.position.y = (ground + b.baseY + 0.9) / 2;
-      }
-    });
+    }
+    const ease = reduceMotion ? 1 : 0.06;
+    frame.zoom += (wantZoom - frame.zoom) * ease; frame.x += (wantX - frame.x) * ease; frame.y += (wantY - frame.y) * ease;
+    camera.zoom = frame.zoom;
+    camera.setViewOffset(r.width, r.height, -frame.x, -frame.y, r.width, r.height);
+    camera.updateProjectionMatrix();
     buoyObjs.forEach(b => {
       const focused = stop.buoy === b;
       b.focus += ((focused ? 1 : 0) - b.focus) * 0.08;

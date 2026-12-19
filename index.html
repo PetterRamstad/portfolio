@@ -370,12 +370,10 @@ if (!reduce) document.querySelectorAll('.cert').forEach(c => {
 
 const links = [...document.querySelectorAll('#buoys a')];
 // Buoy positions on the chart (0..1 across and down).
-const spots = { roomstudio:[.78,.46], manualai:[.66,.36], rationalizer:[.61,.66], 'second-brain':[.81,.74], 'furniture-deal-watcher':[.69,.94] };
-// Where each buoy floats in the open space beside the intro (fractions of that space).
-const heroAt = { manualai:[.06,.05], roomstudio:[.52,.18], rationalizer:[.14,.42], 'second-brain':[.48,.66], 'furniture-deal-watcher':[.10,.92] };
+const spots = { manualai:[.66,.36], roomstudio:[.76,.46], rationalizer:[.63,.62], 'second-brain':[.75,.74], 'furniture-deal-watcher':[.67,.92] };
 const sea = initSea({
   canvas: document.getElementById('sea'),
-  buoys: links.map(a => ({ id: a.dataset.id, u: spots[a.dataset.id][0], v: spots[a.dataset.id][1], hero: heroAt[a.dataset.id], label: a })),
+  buoys: links.map(a => ({ id: a.dataset.id, u: spots[a.dataset.id][0], v: spots[a.dataset.id][1], label: a })),
   sections: [...document.querySelectorAll('[data-stop]')],
   avoid: [document.querySelector('.top'), document.querySelector('.plate'), document.getElementById('hint')],
   onSelect: id => document.getElementById(id).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }),
