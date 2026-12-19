@@ -9,8 +9,8 @@
 <path d="M140 300 l110 40 l0 -36 q0 -20 -20 -26 l-80 -30 q-14 -4 -14 10 z" fill="#B9CCD6"/>
 <path d="M140 300 l0 -36 M250 340 l0 -10"/>
 </g>
-<path d="M120 240 l150 56 l0 62 l-150 -56 z" fill="none" stroke="#F0884C" stroke-width="3" stroke-dasharray="8 7"/>
-<g stroke="#0F2A3A" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M400 300 l70 -24 l0 -34 q0 -14 -14 -10 l-42 14 q-14 4 -14 18 z" fill="#FFFFFF" stroke="#F0884C"/></g>
-<path d="M272 300 C 320 280, 350 270, 392 286" stroke="#F0884C" stroke-width="3" fill="none"/>
-<path d="M380 280 l14 7 l-11 10" stroke="#F0884C" stroke-width="3" fill="none"/>
+<path d="M120 240 l150 56 l0 62 l-150 -56 z" fill="none" stroke="#51D6BA" stroke-width="3" stroke-dasharray="8 7"/>
+<g stroke="#0F2A3A" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M400 300 l70 -24 l0 -34 q0 -14 -14 -10 l-42 14 q-14 4 -14 18 z" fill="#FFFFFF" stroke="#51D6BA"/></g>
+<path d="M272 300 C 320 280, 350 270, 392 286" stroke="#51D6BA" stroke-width="3" fill="none"/>
+<path d="M380 280 l14 7 l-11 10" stroke="#51D6BA" stroke-width="3" fill="none"/>
 </svg>
