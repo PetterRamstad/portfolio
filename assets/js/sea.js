@@ -105,6 +105,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   // ---- buoys ----
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.05, thickness: 0.25, ior: 1.3, clearcoat: 1, transparent: true });
   const poleMat = new THREE.LineBasicMaterial({ color: 0xe8eef0, transparent: true, opacity: 0.45 });
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const buoyObjs = buoys.map(b => {
     const g = new THREE.Group();
     const ground = heightAt(noise, b.u, b.v) * 1.1;
@@ -114,10 +115,14 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     const halo = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.34, 48), new THREE.MeshBasicMaterial({ color: 0xc8102e, transparent: true, opacity: 0, side: THREE.DoubleSide }));
     halo.rotation.x = -Math.PI / 2; halo.position.y = ground + 0.02;
     const pole = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, ground, 0), new THREE.Vector3(0, baseY, 0)]), poleMat);
-    g.add(pole, sphere, halo);
+    // An invisible, still column around the buoy is what the pointer hits, so the ball can
+    // rise on hover without slipping out from under the cursor.
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1, 12), hitMat);
+    hit.scale.y = baseY + 0.9 - ground; hit.position.y = (ground + baseY + 0.9) / 2;
+    g.add(pole, sphere, halo, hit);
     g.position.set((b.u - 0.5) * W, 0, (b.v - 0.5) * D);
     scene.add(g);
-    return { ...b, group: g, pole, sphere, core, halo, baseY, home: g.position.clone(), lift: 0, target: 0, focus: 0, show: 1, phase: Math.random() * 6 };
+    return { ...b, group: g, pole, hit, sphere, core, halo, baseY, home: g.position.clone(), lift: 0, target: 0, focus: 0, show: 1, phase: Math.random() * 6 };
   });
 
   // ---- camera stops: hero overview, one per project, and a high view for the rest ----
@@ -138,7 +143,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   let yaw = 0, pitch = 0, dragging = null, hovered = null, clickAt = null;
   const setNdc = e => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
-  const pickBuoy = () => { const h = ray.intersectObjects(buoyObjs.filter(b => b.sphere.visible).map(b => b.sphere), false)[0]; return h ? buoyObjs.find(b => b.sphere === h.object) : null; };
+  const pickBuoy = () => { const h = ray.intersectObjects(buoyObjs.filter(b => b.sphere.visible && b.show > 0.5).map(b => b.hit), false)[0]; return h ? buoyObjs.find(b => b.hit === h.object) : null; };
   const hoverOn = b => { if (b === hovered) return; if (hovered) { hovered.target = 0; hovered.label.classList.remove('is-hot'); } hovered = b; if (b) { b.target = 1; b.label.classList.add('is-hot'); } };
   addEventListener('pointermove', e => {
     if (e.target !== canvas && !dragging) { uniforms.uMouse.value.set(999, 0, 999); return; }
@@ -228,6 +233,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
         const ground = heightAt(noise, Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, w))) * 1.1;
         b.baseY = ground + 0.75; b.halo.position.y = ground + 0.02;
         const pa = b.pole.geometry.attributes.position; pa.setY(0, ground); pa.setY(1, b.baseY); pa.needsUpdate = true;
+        b.hit.scale.y = b.baseY + 0.9 - ground; b.hit.position.y = (ground + b.baseY + 0.9) / 2;
       }
     });
     buoyObjs.forEach(b => {
