@@ -180,8 +180,27 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   stops.after = { target: new THREE.Vector3(W * 0.2, 0, 0), offset: new THREE.Vector3(-6, 9, 7), depth: 0.9 };
   let current = 'hero';
   const probe = camera.clone(), pv = new THREE.Vector3(), frame = { zoom: 1, x: 0, y: 0 };
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && stops[e.target.dataset.stop]) current = e.target.dataset.stop; }), { rootMargin: '-45% 0px -45% 0px' });
-  sections.forEach(s => io.observe(s));
+  // Scroll position drives the camera continuously: find the two sections whose centres
+  // sit either side of the middle of the screen and blend their stops by how far between
+  // them you are. Nothing switches at once, so the chart glides like water.
+  const marks = sections.filter(el => stops[el.dataset.stop]);
+  const want = { target: new THREE.Vector3(), offset: new THREE.Vector3(), depth: 0 }, weights = {};
+  const ease = x => x * x * (3 - 2 * x);
+  const blendStops = () => {
+    const mid = innerHeight / 2;
+    const c = marks.map(el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+    let a = 0, b = 0, f = 0;
+    if (mid >= c[c.length - 1]) a = b = c.length - 1;
+    else if (mid > c[0]) { b = c.findIndex(y => y >= mid); a = b - 1; f = ease((mid - c[a]) / Math.max(1, c[b] - c[a])); }
+    const sa = stops[marks[a].dataset.stop], sb = stops[marks[b].dataset.stop];
+    want.target.copy(sa.target).lerp(sb.target, f);
+    want.offset.copy(sa.offset).lerp(sb.offset, f);
+    want.depth = sa.depth + (sb.depth - sa.depth) * f;
+    for (const key in weights) weights[key] = 0;
+    weights[marks[a].dataset.stop] = (weights[marks[a].dataset.stop] || 0) + (1 - f);
+    weights[marks[b].dataset.stop] = (weights[marks[b].dataset.stop] || 0) + f;
+    current = f < 0.5 ? marks[a].dataset.stop : marks[b].dataset.stop;
+  };
 
   const camTarget = stops.hero.target.clone(), camOffset = stops.hero.offset.clone();
   let depth = 0, lastStop = null;
@@ -242,15 +261,18 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     if (!running) return;
     const t = (performance.now() - t0) / 1000;
     uniforms.uTime.value = reduceMotion ? 0.0001 * t : t;
+    blendStops();
     const stop = stops[current] || stops.hero;
+    const heroW = weights.hero || 0;
     if (current !== lastStop) {
       // A soft sonar pulse rolls out from where the camera is heading.
       if (lastStop && !reduceMotion) uniforms.uPulse.value.set(stop.target.x, stop.target.z, uniforms.uTime.value);
       lastStop = current;
     }
-    const k = reduceMotion ? 1 : 0.035;
-    camTarget.lerp(stop.target, k); camOffset.lerp(stop.offset, k);
-    depth += (stop.depth - depth) * k; uniforms.uDepth.value = depth;
+    // A little inertia on top of the scroll blend, so the view settles softly.
+    const k = reduceMotion ? 1 : 0.07;
+    camTarget.lerp(want.target, k); camOffset.lerp(want.offset, k);
+    depth += (want.depth - depth) * k; uniforms.uDepth.value = depth;
     if (!dragging) { yaw *= 0.97; pitch *= 0.97; }
     const drift = reduceMotion ? 0 : Math.sin(t * 0.12) * 0.12;
     tmp.copy(camOffset).applyAxisAngle(up, yaw + drift);
@@ -271,7 +293,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     // lands in the open water right of the intro panel. Buoys never leave their map spot.
     const bar = blocks[0], plateBox = blocks[1];
     let wantZoom = 1, wantX = 0, wantY = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    if (inHero && r.width >= 760 && plateBox && plateBox.bottom > 0) {
+    if (heroW > 0.001 && r.width >= 760 && plateBox && plateBox.bottom > 0) {
       probe.position.copy(camera.position); probe.quaternion.copy(camera.quaternion);
       probe.aspect = camera.aspect; probe.fov = camera.fov; probe.updateProjectionMatrix(); probe.updateMatrixWorld(true);
       buoyObjs.forEach(b => {
@@ -283,8 +305,9 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
       if (f.r - f.l > 150 && f.b - f.t > 150) {
         wantZoom = Math.min(1.6, (f.r - f.l) / Math.max(1, x1 - x0), (f.b - f.t) / Math.max(1, y1 - y0)); wantZoom = Math.max(0.7, wantZoom);
         const cx = r.width / 2, cy = r.height / 2;
-        wantX = (f.l + f.r) / 2 - (cx + ((x0 + x1) / 2 - cx) * wantZoom);
-        wantY = (f.t + f.b) / 2 - (cy + ((y0 + y1) / 2 - cy) * wantZoom);
+        wantX = ((f.l + f.r) / 2 - (cx + ((x0 + x1) / 2 - cx) * wantZoom)) * heroW;
+        wantY = ((f.t + f.b) / 2 - (cy + ((y0 + y1) / 2 - cy) * wantZoom)) * heroW;
+        wantZoom = 1 + (wantZoom - 1) * heroW;
       }
     }
     const ease = reduceMotion ? 1 : 0.06;
@@ -293,8 +316,8 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
     camera.setViewOffset(r.width, r.height, -frame.x, -frame.y, r.width, r.height);
     camera.updateProjectionMatrix();
     buoyObjs.forEach(b => {
-      const focused = stop.buoy === b;
-      b.focus += ((focused ? 1 : 0) - b.focus) * 0.08;
+      const focused = stop.buoy === b, fw = weights[b.id] || 0;
+      b.focus += (fw - b.focus) * 0.12;
       b.lift += (Math.max(b.target, b.focus) - b.lift) * 0.12;
       const bob = reduceMotion ? 0 : Math.sin(t * 1.3 + b.phase) * 0.04;
       b.sphere.position.y = b.baseY + bob + b.lift * 0.3;
@@ -304,7 +327,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
       // Light flashes once every four seconds, each mark at its own moment; brighter on hover.
       const fl = reduceMotion ? 0 : Math.max(0, 1 - ((t + b.phase) % 4) / 0.45);
       const lamp = Math.max(fl, b.lift * 0.8);
-      b.show += ((inHero || focused ? 1 : 0) - b.show) * 0.08;
+      b.show += (Math.max(heroW, fw) - b.show) * 0.12;
       b.sphere.scale.setScalar((1 + b.lift * 0.25) * b.show + 0.0001);
       b.group.children[0].visible = b.show > 0.05;
       b.core.material.emissiveIntensity = 0.3 + lamp * 2.2;
@@ -313,7 +336,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
       b.halo.scale.setScalar(1 + b.focus * (0.5 + 0.5 * ((t * 0.8) % 1)));
       b.sphere.visible = true;
       if (narrow) { b.label.style.opacity = ''; b.label.style.transform = ''; return; }
-      if (!inHero) { b.label.style.opacity = 0; return; }
+      if (heroW < 0.05) { b.label.style.opacity = 0; return; }
       // Labels sit next to their buoy but never on the menu bar or the intro panel.
       b.core.getWorldPosition(v); v.y -= 0.25; v.project(camera);
       const x = (v.x * 0.5 + 0.5) * r.width, y = (-v.y * 0.5 + 0.5) * r.height;
@@ -324,7 +347,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
       const ly = y - lh / 2;
       const clash = blocks.some(q => lx < q.right + 8 && lx + lw > q.left - 8 && ly < q.bottom + 8 && ly + lh > q.top - 8);
       b.label.style.transform = `translate(${lx}px, ${ly}px)`;
-      b.label.style.opacity = !covered && !clash && v.z < 1 ? 1 : 0;
+      b.label.style.opacity = !covered && !clash && v.z < 1 ? Math.max(0, Math.min(1, (heroW - 0.55) * 2.5)).toFixed(2) : 0;
     });
     renderer.render(scene, camera);
     requestAnimationFrame(loop);
