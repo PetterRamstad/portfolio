@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Petter Kjørrefjord Ramstad: AI projects</title>
 <meta name="description" content="MSc Applied AI student at OsloMet building safe-by-default AI systems: local-first RAG, agent workflows with human review, and evaluation tooling.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%230F2A3A%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%23ACD369%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%230F2A3A%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%2351D6BA%22/%3E%3C/svg%3E">
 <link rel="modulepreload" href="assets/vendor/three-bundle.min.js">
 <style>
 @font-face{font-family:"Big Shoulders";font-style:normal;font-display:swap;font-weight:100 900;src:url(assets/fonts/big-shoulders-display-latin-wght-normal.woff2) format("woff2-variations"),url(assets/fonts/big-shoulders-display-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:"Archivo";font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;src:url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2-variations"),url(assets/fonts/archivo-latin-wdth-normal.woff2) format("woff2")}
 :root{
   --sea:#0F2A3A; --abyss:#081A25; --contour:#7FA3B5; --foam:#E8EEF0; --mist:#B9CCD6;
-  /* Colour theme (triadic, from the navy hue 202): change these lines to switch theme.
+  /* Colour theme (analogous, around the navy hue 202): change these lines to switch theme.
      --accent: buttons, stripe, timeline. --mark: buoys and highlights. --link: links and focus.
      *-rgb are the same colours as numbers, *-ink is text colour on that colour. */
-  --accent:#ACD369; --accent-rgb:172,211,105; --accent-ink:#0B1A05;
-  --mark:#E28DC3; --mark-rgb:226,141,195; --mark-deep:#9C4C80; --mark-ink:#2A0A1E;
+  --accent:#51D6BA; --accent-rgb:81,214,186; --accent-ink:#04241D;
+  --mark:#8D91E2; --mark-rgb:141,145,226; --mark-deep:#4B4FA8; --mark-ink:#12143A;
   --link:#5FAFDD; --link-rgb:95,175,221;
   --glass:rgba(12,36,50,.55); --glass-strong:rgba(232,238,240,.10); --edge:rgba(255,255,255,.16);
   --measure:36rem;
@@ -367,8 +367,8 @@ footer p{max-width:var(--measure);color:#D6E2E8}
 </div>
 
 <script type="module">
-import { initSea } from './assets/js/sea.js?v=8';
-import { initModels } from './assets/js/models.js?v=8';
+import { initSea } from './assets/js/sea.js?v=9';
+import { initModels } from './assets/js/models.js?v=9';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Name: each letter thickens or thins as the pointer passes over it.
