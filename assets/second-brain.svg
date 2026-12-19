@@ -6,7 +6,7 @@
 <path d="M355 95 C 470 140, 520 200, 512 275"/><path d="M470 338 C 380 380, 260 380, 170 338"/><path d="M128 278 C 120 200, 180 130, 285 95"/>
 <path d="M504 265 l8 12 l8 -12 M182 330 l-14 8 l12 8 M276 88 l14 4 l-6 13"/>
 </g>
-<path d="M303 72 l12 12 l22 -24" stroke="#51D6BA" stroke-width="5" fill="none"/>
-<path d="M113 322 l12 12 l22 -24" stroke="#51D6BA" stroke-width="5" fill="none"/>
-<path d="M493 322 l12 12 l22 -24" stroke="#51D6BA" stroke-width="5" fill="none"/>
+<path d="M303 72 l12 12 l22 -24" stroke="#2EE6A0" stroke-width="5" fill="none"/>
+<path d="M113 322 l12 12 l22 -24" stroke="#2EE6A0" stroke-width="5" fill="none"/>
+<path d="M493 322 l12 12 l22 -24" stroke="#2EE6A0" stroke-width="5" fill="none"/>
 </svg>

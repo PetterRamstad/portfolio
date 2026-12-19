@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Petter Kjørrefjord Ramstad: AI projects</title>
 <meta name="description" content="MSc Applied AI student at OsloMet building safe-by-default AI systems: local-first RAG, agent workflows with human review, and evaluation tooling.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%230F2A3A%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%238D91E2%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2214%22 fill=%22%230F2A3A%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%236E9BFF%22/%3E%3C/svg%3E">
 <link rel="modulepreload" href="assets/vendor/three-bundle.min.js">
 <style>
 @font-face{font-family:"Fraunces";font-style:italic;font-display:swap;font-weight:100 900;src:url(assets/fonts/fraunces-latin-full-italic.woff2) format("woff2-variations"),url(assets/fonts/fraunces-latin-full-italic.woff2) format("woff2")}
@@ -15,8 +15,8 @@
   /* Colour theme (analogous, around the navy hue 202): change these lines to switch theme.
      --accent: buttons, stripe, timeline. --mark: buoys and highlights. --link: links and focus.
      *-rgb are the same colours as numbers, *-ink is text colour on that colour. */
-  --accent:#8D91E2; --accent-rgb:141,145,226; --accent-ink:#12143A;
-  --mark:#51D6BA; --mark-rgb:81,214,186; --mark-deep:#1E8E78; --mark-ink:#04241D;
+  --accent:#6E9BFF; --accent-rgb:110,155,255; --accent-ink:#0A1640;
+  --mark:#2EE6A0; --mark-rgb:46,230,160; --mark-deep:#128A5E; --mark-ink:#03281A;
   --link:#5FAFDD; --link-rgb:95,175,221;
   --glass:rgba(12,36,50,.55); --glass-strong:rgba(232,238,240,.10); --edge:rgba(255,255,255,.16);
   --measure:36rem;
@@ -367,8 +367,8 @@ footer p{max-width:var(--measure);color:#D6E2E8}
 </div>
 
 <script type="module">
-import { initSea } from './assets/js/sea.js?v=14';
-import { initModels } from './assets/js/models.js?v=14';
+import { initSea } from './assets/js/sea.js?v=15';
+import { initModels } from './assets/js/models.js?v=15';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Name: each letter thickens or thins as the pointer passes over it.

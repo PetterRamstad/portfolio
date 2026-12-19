@@ -6,7 +6,7 @@ import { OrbitControls, RoomEnvironment } from '../vendor/three-bundle.min.js';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NAVY = 0x0f2a3a, FOAM = 0xe8eef0;
 // Highlight colour follows the page theme (--mark), so nothing here is red.
-const RED = new THREE.Color((getComputedStyle(document.documentElement).getPropertyValue('--mark') || '#51D6BA').trim()).getHex();
+const RED = new THREE.Color((getComputedStyle(document.documentElement).getPropertyValue('--mark') || '#2EE6A0').trim()).getHex();
 
 const mats = {
   glass: () => new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, roughness: 0.12, thickness: 0.4, ior: 1.4, clearcoat: 1, transparent: true }),

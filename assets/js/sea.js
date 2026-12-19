@@ -53,7 +53,7 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   // Colours come from the page's theme variables, so the 3D scene always matches the page.
   const css = getComputedStyle(document.documentElement);
   const themeColor = (name, fallback) => new THREE.Color((css.getPropertyValue(name) || fallback).trim());
-  const markC = themeColor('--mark', '#51D6BA'), linkC = themeColor('--link', '#5FAFDD');
+  const markC = themeColor('--mark', '#2EE6A0'), linkC = themeColor('--link', '#5FAFDD');
   const uniforms = {
     uRing: { value: new THREE.Vector3(linkC.r, linkC.g, linkC.b) },
     uTime: { value: 0 }, uDepth: { value: 0 },
@@ -127,14 +127,15 @@ export function initSea({ canvas, buoys, sections, avoid, onSelect }) {
   scene.add(new THREE.Points(pgeo, pmat));
 
   // ---- buoys: small red lateral marks with a can topmark and a slow flashing light ----
-  const redPaint = new THREE.MeshPhysicalMaterial({ color: markC.clone().lerp(themeColor('--mark-deep', '#1E8E78'), 0.65), roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 });
+  // Buoy paint: the deep shade of the theme colour, lit from inside by the bright shade, so it stays vivid under the scene lights.
+  const redPaint = new THREE.MeshStandardMaterial({ color: themeColor('--mark-deep', '#128A5E'), roughness: 0.5, envMapIntensity: 0.2, toneMapped: false });
   const whitePaint = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.6 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x2a3640, roughness: 0.5, metalness: 0.6 });
   const poleMat = new THREE.LineBasicMaterial({ color: 0xe8eef0, transparent: true, opacity: 0.35 });
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const glowTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); const mr = (css.getPropertyValue('--mark-rgb') || '81,214,186').trim(); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, `rgba(${mr},.55)`); g.addColorStop(1, `rgba(${mr},0)`);
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); const mr = (css.getPropertyValue('--mark-rgb') || '46,230,160').trim(); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, `rgba(${mr},.55)`); g.addColorStop(1, `rgba(${mr},0)`);
     x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
   })();
   // Shared shapes: a flared float, a tapered red body with one white band, a mast, a can topmark.
